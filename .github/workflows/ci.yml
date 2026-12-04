@@ -19,6 +19,9 @@ on:
         type: number
         default: 5
 
+permissions:
+  contents: read
+
 jobs:
   build-ci:
     name: Build CI
