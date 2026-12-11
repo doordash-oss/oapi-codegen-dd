@@ -12,6 +12,9 @@ package codegen
 
 import (
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestNeedsQuotesForEnumValue(t *testing.T) {
@@ -91,4 +94,18 @@ func TestNeedsQuotesForEnumValue(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestEnumKeepsNullString(t *testing.T) {
+	codes, err := Generate([]byte(readTestdata(t, "enum-null-string.yml")), Configuration{
+		PackageName: "api",
+		Output:      &Output{UseSingleFile: true},
+	})
+	require.NoError(t, err)
+	code := codes.GetCombined()
+
+	// "null" the string is a valid value and must be accepted by Validate;
+	// only the YAML null is left out of the constants.
+	assert.Contains(t, code, `= "null"`)
+	assert.Contains(t, code, `= "on"`)
 }
