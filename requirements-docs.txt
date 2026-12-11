@@ -1,0 +1,4 @@
+# Docs build dependencies, installed by .github/workflows/deploy-docs.yml.
+# Pinned so a new upstream release is reviewed (Renovate opens the bump PR)
+# instead of being picked up silently by the next docs deploy.
+mkdocs-material==9.8.2
