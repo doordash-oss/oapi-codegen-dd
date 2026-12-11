@@ -6,11 +6,10 @@ on:
     paths:
       - 'docs/**'
       - 'mkdocs.yml'
+      - 'requirements-docs.txt'
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   group: "pages"
   cancel-in-progress: false
@@ -31,7 +30,7 @@ jobs:
           path: .cache
           restore-keys: |
             mkdocs-material-
-      - run: pip install mkdocs-material
+      - run: pip install -r requirements-docs.txt
       - run: mkdocs build
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
@@ -42,6 +41,11 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: oss-ubuntu-latest-m
     needs: build
+    # Only this job deploys, so only it gets the Pages and OIDC scopes. The
+    # build job runs pip-installed code and keeps the read-only default.
+    permissions:
+      pages: write
+      id-token: write
     steps:
       - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         id: deployment
