@@ -410,7 +410,16 @@ func createRequest(ctx context.Context, params RequestOptionsParameters) (*http.
 
 func replacePathPlaceholders(reqURL string, pathParams map[string]any) string {
 	for k, v := range pathParams {
-		reqURL = strings.ReplaceAll(reqURL, fmt.Sprintf("{%s}", k), fmt.Sprintf("%v", v))
+		var value string
+		switch v := v.(type) {
+		case float32:
+			value = strconv.FormatFloat(float64(v), 'f', -1, 32)
+		case float64:
+			value = strconv.FormatFloat(v, 'f', -1, 64)
+		default:
+			value = fmt.Sprintf("%v", v)
+		}
+		reqURL = strings.ReplaceAll(reqURL, fmt.Sprintf("{%s}", k), value)
 	}
 	return reqURL
 }
