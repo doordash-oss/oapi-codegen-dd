@@ -610,6 +610,40 @@ func TestReplacePathPlaceholders(t *testing.T) {
 	}
 }
 
+func TestClientNumericPathParams(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.WriteString(w, r.RequestURI)
+	}))
+	defer server.Close()
+
+	client, err := NewAPIClient(server.URL)
+	require.NoError(t, err)
+
+	for _, tt := range []struct {
+		amount any
+		path   string
+	}{
+		{float64(1e6), "/prices/1000000"},
+		{float64(1e-5), "/prices/0.00001"},
+		{float32(-1e-5), "/prices/-0.00001"},
+		{42.5, "/prices/42.5"},
+		{42, "/prices/42"},
+		{"1e6", "/prices/1e6"},
+	} {
+		t.Run(tt.path, func(t *testing.T) {
+			req, err := client.CreateRequest(t.Context(), RequestOptionsParameters{
+				Method:     http.MethodGet,
+				RequestURL: server.URL + "/prices/{amount}",
+				Options:    mockRequestOptions{pathParams: map[string]any{"amount": tt.amount}},
+			})
+			require.NoError(t, err)
+			resp, err := client.ExecuteRequest(t.Context(), req, "/prices/{amount}")
+			require.NoError(t, err)
+			assert.Equal(t, tt.path, string(resp.Content))
+		})
+	}
+}
+
 func TestClientBinaryUpload(t *testing.T) {
 	for _, payload := range [][]byte{{0, 0xff, 'a', 'b', 'c'}, {}} {
 		t.Run(fmt.Sprintf("bytes=%d", len(payload)), func(t *testing.T) {
