@@ -57,8 +57,11 @@ func createEnumsSchema(schema *base.Schema, options ParseOptions) (GoSchema, err
 	outSchema.DefineViaAlias = false
 
 	enumValues := make([]string, len(schema.Enum))
+	isNull := make([]bool, len(schema.Enum))
 	for i, enumNode := range schema.Enum {
 		enumValues[i] = enumNode.Value
+		// Only a real null is dropped; the string "null" is a legal enum value.
+		isNull[i] = enumNode.Tag == "!!null"
 	}
 
 	enumNames := enumValues
@@ -73,7 +76,7 @@ func createEnumsSchema(schema *base.Schema, options ParseOptions) (GoSchema, err
 		}
 	}
 
-	sanitizedValues := sanitizeEnumNames(enumNames, enumValues)
+	sanitizedValues := sanitizeEnumNames(enumNames, enumValues, isNull)
 
 	// If all enum values were filtered out (e.g., all were null),
 	// treat this as a regular type, not an enum
@@ -143,7 +146,7 @@ func createEnumsSchema(schema *base.Schema, options ParseOptions) (GoSchema, err
 
 // sanitizeEnumNames fixes illegal chars in the enum names
 // and removes duplicates
-func sanitizeEnumNames(enumNames, enumValues []string) map[string]string {
+func sanitizeEnumNames(enumNames, enumValues []string, isNull []bool) map[string]string {
 	dupCheck := make(map[string]int, len(enumValues))
 	deDup := make([][]string, 0, len(enumValues))
 
@@ -151,7 +154,7 @@ func sanitizeEnumNames(enumNames, enumValues []string) map[string]string {
 		// Skip null values - they cannot be represented as Go constants
 		// null in JSON/OpenAPI should be represented as nil in Go (for pointers)
 		// Note: empty string "" is valid and should NOT be filtered out
-		if v == "null" {
+		if isNull[i] {
 			continue
 		}
 
