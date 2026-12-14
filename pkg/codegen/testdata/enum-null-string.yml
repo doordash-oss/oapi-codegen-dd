@@ -1,0 +1,24 @@
+openapi: 3.0.3
+info:
+  title: Enum with a null string
+  version: 1.0.0
+paths:
+  /things:
+    get:
+      operationId: listThings
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Thing'
+components:
+  schemas:
+    Thing:
+      type: object
+      properties:
+        mode:
+          type: string
+          nullable: true
+          enum: ["null", "on", null]
