@@ -1048,7 +1048,8 @@ func TestExternalFileRefResolution(t *testing.T) {
 
 		_, err := CreateDocument(contents, cfg)
 		require.Error(t, err)
-		assert.Contains(t, err.Error(), "does not exist in the specification")
+		// Name the file that could not be opened and leave libopenapi's own wording out of it.
+		assert.Contains(t, err.Error(), "external-ref-common.yaml")
 	})
 
 	t.Run("succeeds with BasePath", func(t *testing.T) {
