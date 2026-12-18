@@ -48,7 +48,14 @@ func createFromCombinator(schema *base.Schema, options ParseOptions) (GoSchema, 
 	// In this case, the field should be an integer, not a union struct.
 	// TODO: Extract validation constraints (e.g., enum values) from oneOf/anyOf
 	// elements and merge them into the primitive type's validation tags.
-	if hasPrimitiveType(schema.Type) && !hasAllOf {
+	//
+	// The same holds when the allOf only wraps validation keywords, which is
+	// how FastAPI/Pydantic serialise constrained strings:
+	//   type: string
+	//   allOf:
+	//     - pattern: ^[a-z]+$
+	// An allOf like that says nothing about the Go type, so the outer type wins.
+	if hasPrimitiveType(schema.Type) && (!hasAllOf || allOfHasOnlyConstraints(schema.AllOf)) {
 		return GoSchema{}, nil
 	}
 
@@ -344,6 +351,18 @@ func parentTypeConflictsWithAllOf(parent *base.Schema, allOfSchema GoSchema) boo
 		}
 	}
 	return false
+}
+
+// allOfHasOnlyConstraints reports whether every allOf element is an inline
+// schema without a type or structure of its own, such as `{pattern: ...}`.
+// A $ref is never constraints-only: it names a type that has to be merged.
+func allOfHasOnlyConstraints(allOf []*base.SchemaProxy) bool {
+	for _, proxy := range allOf {
+		if proxy == nil || proxy.IsReference() || !isMetadataOnlySchema(proxy.Schema()) {
+			return false
+		}
+	}
+	return len(allOf) > 0
 }
 
 // mergeAllOfSchemas merges all allOf elements into a single GoSchema.

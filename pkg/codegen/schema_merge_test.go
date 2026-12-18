@@ -262,6 +262,40 @@ components:
 			"Status must not be generated as struct{}; that would mean the annotation-only override dropped the typed declaration")
 	})
 
+	t.Run("primitive type wins over an allOf that only adds constraints", func(t *testing.T) {
+		// Regression: FastAPI/Pydantic serialise `Annotated[str, StringConstraints(pattern=...)]`
+		// as `type: string` plus `allOf: [{pattern: ...}]`. The allOf element has no
+		// type of its own, so the merged result was an empty struct that replaced
+		// the outer `type: string` and every value was silently dropped.
+		contents, err := os.ReadFile("testdata/allof-constraints-only-primitive.yml")
+		require.NoError(t, err)
+
+		opts := Configuration{
+			PackageName: "testpkg",
+			Output: &Output{
+				UseSingleFile: true,
+			},
+		}
+
+		code, err := Generate(contents, opts)
+		require.NoError(t, err)
+		combined := code.GetCombined()
+
+		assert.Regexp(t, `(?m)PlainOptional\s+\*string`, combined)
+		assert.Regexp(t, `(?m)ComposedOptional\s+\*string`, combined,
+			"nullable anyOf member with an allOf wrapper must stay a string")
+		assert.Regexp(t, `(?m)ComposedNoNot\s+\*string`, combined)
+		assert.Regexp(t, `(?m)ComposedFlat\s+\*string`, combined,
+			"an allOf wrapper outside anyOf must not turn the property into an empty struct")
+		assert.Regexp(t, `(?m)ComposedInteger\s+\*int\b`, combined,
+			"the outer integer type must win, not only strings")
+		// An allOf that references a type still has to be merged, not skipped.
+		assert.Regexp(t, `(?m)ComposedRef\s+\*Code\b`, combined,
+			"an allOf $ref must keep resolving to the referenced type")
+		assert.NotContains(t, combined, "struct{}",
+			"no field may collapse to an empty struct")
+	})
+
 	t.Run("allOf with sibling properties preserves all fields", func(t *testing.T) {
 		contents, err := os.ReadFile("testdata/allof-with-sibling-properties.yml")
 		require.NoError(t, err)
