@@ -12,6 +12,7 @@ package codegen
 
 import (
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/pb33f/libopenapi/datamodel/high/base"
@@ -527,6 +528,122 @@ func TestIsNullableUnion(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			assert.Equal(t, tt.want, isNullableUnion(tt.schema))
+		})
+	}
+}
+
+// A union that lists itself as an arm decoded itself before consuming any
+// input, so every non-null value overflowed the stack, a fatal error.
+func TestSelfReferencingUnionArms(t *testing.T) {
+	logs := captureLogs(t)
+
+	code, err := Generate([]byte(readTestdata(t, "union-self-reference.yml")), Configuration{
+		PackageName: "testpkg",
+		Output:      &Output{UseSingleFile: true},
+		Generate:    &GenerateOptions{Client: true},
+	})
+	require.NoError(t, err)
+	combined := code.GetCombined()
+	warnings := logs.String()
+
+	t.Run("a oneOf of the union and one other arm becomes that arm", func(t *testing.T) {
+		assert.Contains(t, combined, "type Node = Gone")
+		assert.NotContains(t, combined, "Either[Gone, Node]")
+	})
+
+	t.Run("an anyOf keeps the arms that remain", func(t *testing.T) {
+		assert.Contains(t, combined, "type Choice_AnyOf struct {\n\truntime.Either[Gone, Other]\n}")
+		assert.NotContains(t, combined, ", Choice]")
+	})
+
+	t.Run("a null arm does not bring the dropped arm back", func(t *testing.T) {
+		assert.Contains(t, combined, "type NullableNode = Gone")
+	})
+
+	t.Run("a union whose only arm is itself is left as it was", func(t *testing.T) {
+		assert.Contains(t, combined, "type OnlySelf struct")
+		assert.NotContains(t, warnings, "OnlySelf")
+	})
+
+	t.Run("recursion through a property stays", func(t *testing.T) {
+		assert.Contains(t, combined, "type Tree_Child_OneOf struct {\n\truntime.Either[Tree, Other]\n}")
+		assert.NotContains(t, warnings, "schemas/Tree")
+	})
+
+	t.Run("a request body named like the schema keeps its arm for the schema", func(t *testing.T) {
+		// The body is its own union, so its arm Multi is not the body itself.
+		assert.Contains(t, combined, "type PostMultiBody_OneOf struct {\n\truntime.Either[Gone, Multi]\n}")
+		assert.NotContains(t, warnings, "schemas/Multi")
+	})
+
+	t.Run("each dropped arm is reported once", func(t *testing.T) {
+		for _, name := range []string{"Node", "Choice", "NullableNode"} {
+			assert.Equal(t, 1, strings.Count(warnings, "schema=#/components/schemas/"+name+"\n"), name)
+		}
+		assert.Contains(t, warnings, "oneOf: dropping the arm that refers to the union itself")
+		assert.Contains(t, warnings, "anyOf: dropping the arm that refers to the union itself")
+	})
+}
+
+func TestComponentSelfRef(t *testing.T) {
+	doc, err := LoadDocumentFromContents([]byte(readTestdata(t, "union-self-reference.yml")))
+	require.NoError(t, err)
+	v3Model, err := doc.BuildV3Model()
+	require.NoError(t, err)
+	model := &v3Model.Model
+
+	node, ok := model.Components.Schemas.Get("Node")
+	require.True(t, ok)
+	multiBody, ok := model.Components.RequestBodies.Get("Multi")
+	require.True(t, ok)
+	bodySchema := multiBody.Content.GetOrZero("application/json").Schema
+
+	opts := ParseOptions{model: model}
+
+	t.Run("the schema registered under the name", func(t *testing.T) {
+		assert.Equal(t, "#/components/schemas/Node", componentSelfRef(node, opts.WithPath([]string{"Node"})))
+	})
+
+	t.Run("another schema with the same name is not it", func(t *testing.T) {
+		assert.Empty(t, componentSelfRef(bodySchema, opts.WithPath([]string{"Multi"})))
+	})
+
+	t.Run("a nested path is not a component", func(t *testing.T) {
+		assert.Empty(t, componentSelfRef(node, opts.WithPath([]string{"Node", "oneOf"})))
+	})
+
+	t.Run("no model, no proxy", func(t *testing.T) {
+		assert.Empty(t, componentSelfRef(node, ParseOptions{path: []string{"Node"}}))
+		assert.Empty(t, componentSelfRef(nil, opts.WithPath([]string{"Node"})))
+	})
+}
+
+func TestWithoutSelfArms(t *testing.T) {
+	ref := func(name string) *base.SchemaProxy {
+		return base.CreateSchemaProxyRef("#/components/schemas/" + name)
+	}
+	self, other, third := ref("Node"), ref("Gone"), ref("Other")
+	const selfRef = "#/components/schemas/Node"
+
+	tests := []struct {
+		name string
+		arms []*base.SchemaProxy
+		self string
+		want []*base.SchemaProxy
+	}{
+		{name: "drops the arm that is the union", arms: []*base.SchemaProxy{other, self}, self: selfRef, want: []*base.SchemaProxy{other}},
+		{name: "keeps the order of the rest", arms: []*base.SchemaProxy{self, other, third}, self: selfRef, want: []*base.SchemaProxy{other, third}},
+		{name: "not a component", arms: []*base.SchemaProxy{other, self}, want: []*base.SchemaProxy{other, self}},
+		{name: "another union's arm stays", arms: []*base.SchemaProxy{other, third}, self: selfRef, want: []*base.SchemaProxy{other, third}},
+		{name: "a lone arm stays", arms: []*base.SchemaProxy{self}, self: selfRef, want: []*base.SchemaProxy{self}},
+		{name: "arms that are all the union stay", arms: []*base.SchemaProxy{self, self}, self: selfRef, want: []*base.SchemaProxy{self, self}},
+		{name: "a nil arm is kept", arms: []*base.SchemaProxy{nil, self}, self: selfRef, want: []*base.SchemaProxy{nil}},
+		{name: "no arms"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, withoutSelfArms(tt.arms, tt.self, "oneOf"))
 		})
 	}
 }

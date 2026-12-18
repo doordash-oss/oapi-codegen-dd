@@ -188,6 +188,43 @@ The `runtime.JSONMerge` function combines all the JSON parts into a single objec
 
 ---
 
+## Unions That List Themselves
+
+A `oneOf` or `anyOf` component can name itself as one of its own arms:
+
+```yaml
+Node:
+  oneOf:
+    - $ref: '#/components/schemas/Gone'
+    - $ref: '#/components/schemas/Node'
+```
+
+That arm matches nothing the other arms do not, yet decoding it decodes `Node` again before any input is consumed. The generated type would overflow the stack on every non-null value, which is a fatal error rather than one failed call. The generator therefore drops the arm and logs a warning:
+
+```
+WARN oneOf: dropping the arm that refers to the union itself, it matches nothing the other arms do not and decoding it never ends schema=#/components/schemas/Node
+```
+
+What is left follows the usual rules, so `Node` above becomes `type Node = Gone`, and an `anyOf` with two other arms stays a `runtime.Either` of those two.
+
+Only an arm that is the union itself is dropped. A union is left alone when it has no other arm, and recursion through a property is not touched, because the depth of the input bounds it:
+
+```yaml
+Tree:
+  type: object
+  properties:
+    child:
+      oneOf:
+        - $ref: '#/components/schemas/Tree'
+        - $ref: '#/components/schemas/Other'
+```
+
+Unions that reach each other (`A` lists `B`, and `B` lists `A`) are not detected.
+
+[View self-referencing union example](https://github.com/doordash-oss/oapi-codegen-dd/tree/main/examples/circular/self-union/){:target="_blank"}
+
+---
+
 ## Conditional Schemas (`if`/`then`/`else`)
 
 OpenAPI 3.1 supports JSON Schema conditional keywords. The generator

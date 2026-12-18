@@ -1,0 +1,63 @@
+openapi: 3.0.0
+info:
+  title: Unions that contain themselves
+  version: 1.0.0
+paths:
+  /node:
+    get:
+      operationId: getNode
+      responses:
+        '200':
+          description: a oneOf that lists itself as an arm
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Node'
+  /choice:
+    get:
+      operationId: getChoice
+      responses:
+        '200':
+          description: an anyOf that lists itself as one of several arms
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Choice'
+  /tree:
+    get:
+      operationId: getTree
+      responses:
+        '200':
+          description: recursion through a property, which stays
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tree'
+components:
+  schemas:
+    Gone:
+      type: object
+      properties:
+        since:
+          type: string
+    Other:
+      type: object
+      properties:
+        id:
+          type: string
+    Node:
+      oneOf:
+        - $ref: '#/components/schemas/Gone'
+        - $ref: '#/components/schemas/Node'
+    Choice:
+      anyOf:
+        - $ref: '#/components/schemas/Gone'
+        - $ref: '#/components/schemas/Other'
+        - $ref: '#/components/schemas/Choice'
+    Tree:
+      type: object
+      properties:
+        child:
+          oneOf:
+            - $ref: '#/components/schemas/Tree'
+            - $ref: '#/components/schemas/Other'
