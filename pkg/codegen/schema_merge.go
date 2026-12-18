@@ -21,16 +21,24 @@ import (
 	"github.com/pb33f/libopenapi/orderedmap"
 )
 
-func createFromCombinator(schema *base.Schema, options ParseOptions) (GoSchema, error) {
+// createFromCombinator builds the GoSchema of a schema's allOf/anyOf/oneOf.
+// selfRef is the $ref of the component being generated, or empty when the
+// schema is not one (see componentSelfRef).
+func createFromCombinator(schema *base.Schema, selfRef string, options ParseOptions) (GoSchema, error) {
 	if schema == nil {
 		return GoSchema{}, nil
 	}
 
 	path := options.path
 
+	// A union arm that points back at the union itself adds no value the other
+	// arms lack, and decoding it never ends. See withoutSelfArms.
+	anyOf := withoutSelfArms(schema.AnyOf, selfRef, "anyOf")
+	oneOf := withoutSelfArms(schema.OneOf, selfRef, "oneOf")
+
 	hasAllOf := len(schema.AllOf) > 0
-	hasAnyOf := len(schema.AnyOf) > 0
-	hasOneOf := len(schema.OneOf) > 0
+	hasAnyOf := len(anyOf) > 0
+	hasOneOf := len(oneOf) > 0
 	hasIfThenElse := schema.Then != nil || schema.Else != nil
 
 	if !hasAllOf && !hasAnyOf && !hasOneOf && !hasIfThenElse {
@@ -109,10 +117,10 @@ func createFromCombinator(schema *base.Schema, options ParseOptions) (GoSchema, 
 		// The discriminator goes to anyOf only when there is no oneOf to take it.
 		var anyOfDiscriminator *base.Discriminator
 		if !hasOneOf {
-			anyOfDiscriminator = usableDiscriminator(schema.AnyOf, schema.Discriminator)
+			anyOfDiscriminator = usableDiscriminator(anyOf, schema.Discriminator)
 		}
 		var err error
-		anyOfSchema, err = generateUnion(schema.AnyOf, anyOfDiscriminator, options.WithPath(anyOfPath))
+		anyOfSchema, err = generateUnion(anyOf, anyOfDiscriminator, options.WithPath(anyOfPath))
 		if err != nil {
 			return GoSchema{}, fmt.Errorf("error resolving anyOf: %w", err)
 		}
@@ -149,7 +157,7 @@ func createFromCombinator(schema *base.Schema, options ParseOptions) (GoSchema, 
 	if hasOneOf {
 		oneOfPath := append(path, "oneOf")
 		var err error
-		oneOfSchema, err = generateUnion(schema.OneOf, schema.Discriminator, options.WithPath(oneOfPath))
+		oneOfSchema, err = generateUnion(oneOf, schema.Discriminator, options.WithPath(oneOfPath))
 		if err != nil {
 			return GoSchema{}, fmt.Errorf("error resolving oneOf: %w", err)
 		}

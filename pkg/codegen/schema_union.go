@@ -12,6 +12,7 @@ package codegen
 
 import (
 	"fmt"
+	"log/slog"
 	"strings"
 
 	"github.com/pb33f/libopenapi/datamodel/high/base"
@@ -468,4 +469,54 @@ func generateUnionFromTypes(types []string, schema *base.Schema, constraints Con
 	outSchema.GoType = outSchema.createGoStruct(nil)
 
 	return outSchema, nil
+}
+
+// componentSelfRef returns the $ref of the components/schemas entry that
+// schemaProxy defines, or "" when it defines anything else. Request bodies,
+// responses and parameters share the one-element paths of schemas, so the
+// path alone cannot tell them apart: the proxy has to be the model's own.
+func componentSelfRef(schemaProxy *base.SchemaProxy, options ParseOptions) string {
+	if schemaProxy == nil || len(options.path) != 1 || options.model == nil ||
+		options.model.Components == nil || options.model.Components.Schemas == nil {
+		return ""
+	}
+	name := options.path[0]
+	if proxy, ok := options.model.Components.Schemas.Get(name); ok && proxy == schemaProxy {
+		return "#/components/schemas/" + name
+	}
+	return ""
+}
+
+// withoutSelfArms returns the arms of a oneOf/anyOf without those that are a
+// $ref to selfRef, the component the union defines:
+//
+//	Node:
+//	  oneOf:
+//	    - $ref: '#/components/schemas/Gone'
+//	    - $ref: '#/components/schemas/Node'
+//
+// Such an arm matches only what another arm already matches, yet decoding it
+// decodes Node again before any input is consumed, so the generated type
+// overflows the stack on every non-null value. A union is not touched when
+// that would leave it without arms. Recursion through a property is not
+// affected: it is bounded by the depth of the input.
+func withoutSelfArms(arms []*base.SchemaProxy, selfRef, keyword string) []*base.SchemaProxy {
+	if selfRef == "" || len(arms) < 2 {
+		return arms
+	}
+
+	kept := make([]*base.SchemaProxy, 0, len(arms))
+	for _, arm := range arms {
+		if arm != nil && arm.GetReference() == selfRef {
+			continue
+		}
+		kept = append(kept, arm)
+	}
+	if len(kept) == 0 || len(kept) == len(arms) {
+		return arms
+	}
+
+	slog.Warn(keyword+": dropping the arm that refers to the union itself, it matches nothing the other arms do not and decoding it never ends",
+		"schema", selfRef)
+	return kept
 }

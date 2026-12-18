@@ -123,7 +123,9 @@ func TestApplicableErrorMapping(t *testing.T) {
 		}{
 			{typeName: "UntaggedError", want: "neither exactly two variants nor a discriminator that maps them"},
 			{typeName: "UnmatchedError", want: "neither does any variant of its oneOf/anyOf union"},
-			{typeName: "Node", want: "neither does any variant of its oneOf/anyOf union"},
+			// Node is a oneOf of Gone and Node. Its arm that is Node itself is dropped,
+			// which leaves Node an alias of Gone.
+			{typeName: "Node", want: "Node is an alias of Gone, map Gone instead"},
 			{typeName: "ErrorVariant", want: "no error response type has this name"},
 			{typeName: "AliasedError", want: "map BaseError instead"},
 			{typeName: "NestedError", want: "'error' has no property 'mesage'"},

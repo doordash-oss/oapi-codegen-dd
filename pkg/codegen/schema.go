@@ -587,7 +587,7 @@ func GenerateGoSchema(schemaProxy *base.SchemaProxy, options ParseOptions) (GoSc
 		err    error
 	)
 
-	merged, err = createFromCombinator(schema, options)
+	merged, err = createFromCombinator(schema, componentSelfRef(schemaProxy, options), options)
 	if err != nil {
 		return GoSchema{}, err
 	}

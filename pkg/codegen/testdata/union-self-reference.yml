@@ -1,0 +1,91 @@
+openapi: 3.0.0
+info:
+  title: Unions that list themselves as an arm
+  version: 1.0.0
+paths:
+  /node:
+    get:
+      operationId: getNode
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Holder'
+    post:
+      operationId: postMulti
+      requestBody:
+        $ref: '#/components/requestBodies/Multi'
+      responses:
+        '204':
+          description: ok
+components:
+  requestBodies:
+    # Shares its name with the Multi schema, but is a different union: its
+    # arm that names the Multi schema is a real arm and has to stay.
+    Multi:
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - $ref: '#/components/schemas/Gone'
+              - $ref: '#/components/schemas/Multi'
+  schemas:
+    Gone:
+      type: object
+      properties:
+        since:
+          type: string
+    Other:
+      type: object
+      properties:
+        id:
+          type: string
+    Holder:
+      type: object
+      properties:
+        node:
+          $ref: '#/components/schemas/Node'
+        choice:
+          $ref: '#/components/schemas/Choice'
+        nullable:
+          $ref: '#/components/schemas/NullableNode'
+        only:
+          $ref: '#/components/schemas/OnlySelf'
+        tree:
+          $ref: '#/components/schemas/Tree'
+        multi:
+          $ref: '#/components/schemas/Multi'
+    # The arm that is Node itself is dropped, which leaves a single arm.
+    Node:
+      oneOf:
+        - $ref: '#/components/schemas/Gone'
+        - $ref: '#/components/schemas/Node'
+    # With two other arms left it stays a union.
+    Choice:
+      anyOf:
+        - $ref: '#/components/schemas/Gone'
+        - $ref: '#/components/schemas/Other'
+        - $ref: '#/components/schemas/Choice'
+    NullableNode:
+      oneOf:
+        - $ref: '#/components/schemas/Gone'
+        - $ref: '#/components/schemas/NullableNode'
+        - type: 'null'
+    # Without another arm there is nothing to fall back to, so it is left as is.
+    OnlySelf:
+      oneOf:
+        - $ref: '#/components/schemas/OnlySelf'
+    # Recursion through a property is bounded by the input, and stays.
+    Tree:
+      type: object
+      properties:
+        child:
+          oneOf:
+            - $ref: '#/components/schemas/Tree'
+            - $ref: '#/components/schemas/Other'
+    Multi:
+      oneOf:
+        - $ref: '#/components/schemas/Gone'
+        - $ref: '#/components/schemas/Other'
