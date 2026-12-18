@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../../configuration-schema.json
+package: stringmethod
+skip-prune: true
+generate:
+  enums:
+    always-prefix-values: true
+    string-method: true

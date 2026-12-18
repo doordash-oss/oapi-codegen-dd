@@ -96,11 +96,12 @@ func CreateParseContextFromModel(model *v3high.Document, cfg Configuration) (*Pa
 	if err := cfg.Generate.Validate(); err != nil {
 		return nil, err
 	}
+	warnDeprecatedGenerateOptions(cfg.Generate)
 
 	parseOptions := ParseOptions{
 		OmitDescription:        cfg.Generate.OmitDescription,
 		DefaultIntType:         cfg.Generate.DefaultIntType,
-		AlwaysPrefixEnumValues: cfg.Generate.AlwaysPrefixEnumValues,
+		AlwaysPrefixEnumValues: cfg.Generate.Enums.AlwaysPrefixValues,
 		AdditionalTags:         cfg.Generate.AdditionalTags,
 		SkipValidation:         cfg.Generate.Validation.Skip,
 		ClientStreaming:        cfg.Generate.ClientStreaming,

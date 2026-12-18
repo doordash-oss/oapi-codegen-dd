@@ -1,0 +1,19 @@
+openapi: 3.0.0
+info:
+  title: Enum options
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    Product:
+      type: object
+      properties:
+        variations:
+          type: string
+          enum: [A, B, C]
+        level:
+          type: integer
+          enum: [1, 2, 3]
+    Status:
+      type: string
+      enum: [active, inactive]

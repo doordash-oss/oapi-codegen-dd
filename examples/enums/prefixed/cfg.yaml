@@ -2,4 +2,5 @@
 package: prefixed
 skip-prune: true
 generate:
-  always-prefix-enum-values: true
+  enums:
+    always-prefix-values: true

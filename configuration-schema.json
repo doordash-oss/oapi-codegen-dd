@@ -136,7 +136,13 @@
         },
         "always-prefix-enum-values": {
             "type": "boolean",
-            "description": "AlwaysPrefixEnumValues specifies whether to always prefix enum values with the schema name. Defaults to true."
+            "deprecated": true,
+            "deprecationMessage": "Use generate.enums.always-prefix-values instead.",
+            "description": "Deprecated: use generate.enums.always-prefix-values. Whether to always prefix enum values with the schema name. Defaults to false. While true, the prefix is applied even when generate.enums.always-prefix-values is not set."
+        },
+        "enums": {
+          "$ref": "#/definitions/EnumOptions",
+          "description": "Enums specifies options for the Go types generated from enums."
         },
         "additional-tags": {
           "type": "array",
@@ -281,6 +287,21 @@
         "response": {
           "type": "boolean",
           "description": "Response specifies whether to generate Validate() methods for response types. Useful for contract testing to ensure responses match the OpenAPI spec. Defaults to false."
+        }
+      },
+      "required": []
+    },
+    "EnumOptions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "always-prefix-values": {
+          "type": "boolean",
+          "description": "AlwaysPrefixValues specifies whether to always prefix enum values with the schema name, as in `ProductVariationsA`. Without it, a value is prefixed only when its bare name would clash with another one. Defaults to false. Replaces generate.always-prefix-enum-values."
+        },
+        "string-method": {
+          "type": "boolean",
+          "description": "StringMethod specifies whether to generate a String() method for enums whose underlying type is string, so that they satisfy fmt.Stringer. Defaults to false: a package that already defines String() on a generated enum would no longer build."
         }
       },
       "required": []

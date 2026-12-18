@@ -12,6 +12,7 @@ package codegen
 
 import (
 	"fmt"
+	"log/slog"
 	"path"
 	"strings"
 	"time"
@@ -95,6 +96,14 @@ func (o Configuration) WithDefaults() Configuration {
 		if o.Generate.DefaultIntType == "" {
 			o.Generate.DefaultIntType = defaults.Generate.DefaultIntType
 		}
+
+		// Enums.AlwaysPrefixValues replaces the top-level
+		// AlwaysPrefixEnumValues. Either one turns the prefix on so existing
+		// configs keep working; nothing but this option reads the old field.
+		if o.Generate.AlwaysPrefixEnumValues {
+			o.Generate.Enums.AlwaysPrefixValues = true
+		}
+
 		// Fill in Handler defaults if Handler is configured
 		if o.Generate.Handler != nil {
 			if o.Generate.Handler.Name == "" {
@@ -203,6 +212,13 @@ func (o Configuration) OverwriteWith(other Configuration) Configuration {
 			}
 			if other.Generate.AlwaysPrefixEnumValues {
 				o.Generate.AlwaysPrefixEnumValues = other.Generate.AlwaysPrefixEnumValues
+			}
+			// Overwrite Enums options
+			if other.Generate.Enums.AlwaysPrefixValues {
+				o.Generate.Enums.AlwaysPrefixValues = other.Generate.Enums.AlwaysPrefixValues
+			}
+			if other.Generate.Enums.StringMethod {
+				o.Generate.Enums.StringMethod = other.Generate.Enums.StringMethod
 			}
 			if len(other.Generate.AdditionalTags) > 0 {
 				o.Generate.AdditionalTags = other.Generate.AdditionalTags
@@ -404,8 +420,14 @@ type GenerateOptions struct {
 	// DefaultIntType specifies the default integer type to use. Defaults to "int".
 	DefaultIntType string `yaml:"default-int-type"`
 
-	// AlwaysPrefixEnumValues specifies whether to always prefix enum values with the schema name. Defaults to true.
+	// AlwaysPrefixEnumValues specifies whether to always prefix enum values with the schema name. Defaults to false.
+	//
+	// Deprecated: use Enums.AlwaysPrefixValues. While this is true, the
+	// prefix is applied even when Enums.AlwaysPrefixValues is not set.
 	AlwaysPrefixEnumValues bool `yaml:"always-prefix-enum-values"`
+
+	// Enums specifies options for the Go types generated from enums.
+	Enums EnumOptions `yaml:"enums"`
 
 	// AdditionalTags specifies additional struct tags to emit on generated fields,
 	// mirroring the json tag value. For example, ["yaml"] emits yaml:"field_name,omitempty"
@@ -449,6 +471,21 @@ type ValidationOptions struct {
 	// Response specifies whether to generate Validate() methods for response types.
 	// Useful for contract testing to ensure responses match the OpenAPI spec. Defaults to false.
 	Response bool `yaml:"response"`
+}
+
+// EnumOptions specifies how enum types are generated.
+type EnumOptions struct {
+	// AlwaysPrefixValues specifies whether to always prefix enum values with the schema name,
+	// as in `ProductVariationsA`. Without it, a value is prefixed only when its bare name
+	// would clash with another one. Defaults to false.
+	//
+	// It replaces the top-level generate.always-prefix-enum-values.
+	AlwaysPrefixValues bool `yaml:"always-prefix-values"`
+
+	// StringMethod specifies whether to generate a String() method for enums whose
+	// underlying type is string, so that they satisfy fmt.Stringer. Defaults to false:
+	// a package that already defines String() on a generated enum would no longer build.
+	StringMethod bool `yaml:"string-method"`
 }
 
 type Output struct {
@@ -732,4 +769,15 @@ func NewDefaultConfiguration() Configuration {
 type keyValue[K, V any] struct {
 	key   K
 	value V
+}
+
+// warnDeprecatedGenerateOptions logs the options in use that have a replacement,
+// so a config keeps working while its owner finds out what to change.
+func warnDeprecatedGenerateOptions(o *GenerateOptions) {
+	if o == nil {
+		return
+	}
+	if o.AlwaysPrefixEnumValues {
+		slog.Warn("generate.always-prefix-enum-values is deprecated and will be removed, use generate.enums.always-prefix-values instead")
+	}
 }
