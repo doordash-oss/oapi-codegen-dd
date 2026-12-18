@@ -1,0 +1,59 @@
+openapi: 3.1.0
+info:
+  title: Primitive type with a constraints-only allOf
+  version: 1.0.0
+paths:
+  /items:
+    post:
+      operationId: createItem
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Item'
+      responses:
+        '200':
+          description: ok
+components:
+  schemas:
+    Item:
+      type: object
+      properties:
+        plain_optional:
+          anyOf:
+            - type: string
+            - type: 'null'
+        composed_optional:
+          anyOf:
+            - allOf:
+                - pattern: '^[a-z]+$'
+              not:
+                pattern: '\n'
+              type: string
+              minLength: 1
+              maxLength: 8
+            - type: 'null'
+        composed_no_not:
+          anyOf:
+            - allOf:
+                - pattern: '^[a-z]+$'
+              type: string
+            - type: 'null'
+        composed_flat:
+          allOf:
+            - pattern: '^[a-z]+$'
+          not:
+            pattern: '\n'
+          type: string
+        composed_integer:
+          allOf:
+            - minimum: 1
+          type: integer
+        composed_ref:
+          allOf:
+            - $ref: '#/components/schemas/Code'
+          type: string
+    Code:
+      type: string
+      enum: [a, b]
