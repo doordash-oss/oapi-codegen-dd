@@ -9,7 +9,8 @@ output:
 generate:
   client: true
   default-int-type: "int64"
-  always-prefix-enum-values: true
+  enums:
+    always-prefix-values: true
   validation:
     skip: false
     simple: false

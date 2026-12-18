@@ -41,6 +41,14 @@ limitations under the License.
     }
     {{ end }}
 
+    {{/* String() method, so string enums satisfy fmt.Stringer. Other underlying types have no canonical string form. */}}
+    {{ if and $root.Config.Generate.Enums.StringMethod (eq $Enum.Schema.GoType "string") }}
+    // String returns the {{$Enum.Name}} value as a string.
+    func ({{$alias}} {{$Enum.Name}}) String() string {
+        return string({{$alias}})
+    }
+    {{ end }}
+
     {{/* Error() method for enum types that are error responses */}}
     {{ if and $root.TypeTracker ($root.TypeTracker.NeedsErrorMethod $Enum.Name) }}
     func ({{$alias}} {{$Enum.Name}}) Error() string {

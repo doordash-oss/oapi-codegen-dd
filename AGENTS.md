@@ -18,7 +18,8 @@
 - `generate.models: false` - Skip model generation (when models are in separate package)
 - `generate.validation.skip: true` - Skip Validate() method generation
 - `generate.validation.response: true` - Generate Validate() for response types (useful for contract testing)
-- `generate.always-prefix-enum-values: true` - Prefix enum constants with type name (default)
+- `generate.enums.always-prefix-values: true` - Prefix enum constants with type name (default: false, a constant is prefixed only when its bare name clashes). Replaces the deprecated `generate.always-prefix-enum-values`, which still works and logs a warning
+- `generate.enums.string-method: true` - Generate `String()` for string enums so they satisfy `fmt.Stringer` (default: false)
 - `generate.default-int-type: int64` - Use int64 instead of int for integer types
 - `generate.handler.output.overwrite: true` - Force regeneration of scaffold files (service.go, middleware.go)
 - `skip-prune: true` - Keep unused types (normally pruned)

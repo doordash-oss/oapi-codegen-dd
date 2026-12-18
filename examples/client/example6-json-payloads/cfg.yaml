@@ -7,4 +7,5 @@ error-mapping:
 generate:
   client: true
   omit-description: true
-  always-prefix-enum-values: true
+  enums:
+    always-prefix-values: true

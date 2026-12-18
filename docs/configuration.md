@@ -281,14 +281,12 @@ generate:
 ```
 
 #### `generate.always-prefix-enum-values`
-**Type:** `boolean` | **Default:** `true`
+**Type:** `boolean` | **Default:** `false`
 
-Prefix enum constants with the schema name to avoid naming conflicts.
-
-```yaml
-generate:
-  always-prefix-enum-values: false
-```
+**Deprecated:** use [`generate.enums.always-prefix-values`](#generateenumsalways-prefix-values).
+Kept so existing configs keep working: while it is `true`, the prefix is applied
+even when `generate.enums.always-prefix-values` is not set, and each run logs a
+warning. It will be removed in a future release.
 
 #### `generate.models`
 **Type:** `boolean` | **Default:** `true`
@@ -311,6 +309,41 @@ generate:
     output:
       overwrite: true
 ```
+
+### Enum Settings
+
+#### `generate.enums.always-prefix-values`
+**Type:** `boolean` | **Default:** `false`
+
+Always prefix enum constants with the type name, as in `ProductVariationsA`. Without it, a constant is prefixed only when its bare name would clash with another one.
+
+```yaml
+generate:
+  enums:
+    always-prefix-values: true
+```
+
+This replaces the top-level `generate.always-prefix-enum-values`.
+
+#### `generate.enums.string-method`
+**Type:** `boolean` | **Default:** `false`
+
+Generate a `String()` method for enums whose underlying type is `string`, so they satisfy `fmt.Stringer` and can be passed to helpers that take one without a `string(v)` conversion.
+
+```yaml
+generate:
+  enums:
+    string-method: true
+```
+
+```go
+// String returns the ProductVariations value as a string.
+func (p ProductVariations) String() string {
+	return string(p)
+}
+```
+
+Printing, JSON and query encoding already produce the same value without it. Integer enums get no method, since a number has no canonical name. It is off by default because a package that already defines `String()` on a generated enum would stop building.
 
 ### Validation Settings
 
@@ -800,7 +833,8 @@ generate:
   client: true
   omit-description: false
   default-int-type: int64
-  always-prefix-enum-values: true
+  enums:
+    always-prefix-values: true
   validation:
     skip: false
     response: true

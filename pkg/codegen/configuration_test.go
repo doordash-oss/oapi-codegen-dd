@@ -575,3 +575,85 @@ func TestConfiguration_WithDefaults_ModelsPackage(t *testing.T) {
 		assert.Empty(t, result.AdditionalImports)
 	})
 }
+
+func TestConfiguration_WithDefaults_EnumOptions(t *testing.T) {
+	tests := []struct {
+		name       string
+		deprecated bool
+		prefix     bool
+		want       bool
+	}{
+		{name: "neither set", want: false},
+		{name: "new key set", prefix: true, want: true},
+		{name: "deprecated key still turns the prefix on", deprecated: true, want: true},
+		{name: "both set", deprecated: true, prefix: true, want: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg := Configuration{
+				Generate: &GenerateOptions{
+					AlwaysPrefixEnumValues: tt.deprecated,
+					Enums:                  EnumOptions{AlwaysPrefixValues: tt.prefix},
+				},
+			}
+
+			result := cfg.WithDefaults()
+
+			assert.Equal(t, tt.want, result.Generate.Enums.AlwaysPrefixValues)
+		})
+	}
+
+	t.Run("string-method is not touched", func(t *testing.T) {
+		cfg := Configuration{Generate: &GenerateOptions{AlwaysPrefixEnumValues: true}}
+
+		assert.False(t, cfg.WithDefaults().Generate.Enums.StringMethod)
+	})
+}
+
+func TestConfiguration_OverwriteWith_EnumOptions(t *testing.T) {
+	t.Run("other turns the options on", func(t *testing.T) {
+		userConfig := Configuration{Generate: &GenerateOptions{}}
+		overrides := Configuration{Generate: &GenerateOptions{
+			Enums: EnumOptions{AlwaysPrefixValues: true, StringMethod: true},
+		}}
+
+		result := userConfig.OverwriteWith(overrides)
+
+		assert.True(t, result.Generate.Enums.AlwaysPrefixValues)
+		assert.True(t, result.Generate.Enums.StringMethod)
+	})
+
+	t.Run("an empty other keeps them", func(t *testing.T) {
+		userConfig := Configuration{Generate: &GenerateOptions{
+			Enums: EnumOptions{AlwaysPrefixValues: true, StringMethod: true},
+		}}
+
+		result := userConfig.OverwriteWith(Configuration{Generate: &GenerateOptions{}})
+
+		assert.True(t, result.Generate.Enums.AlwaysPrefixValues)
+		assert.True(t, result.Generate.Enums.StringMethod)
+	})
+}
+
+func TestWarnDeprecatedGenerateOptions(t *testing.T) {
+	t.Run("the replaced enum option is reported", func(t *testing.T) {
+		logs := captureLogs(t)
+
+		warnDeprecatedGenerateOptions(&GenerateOptions{AlwaysPrefixEnumValues: true})
+
+		assert.Contains(t, logs.String(), "level=WARN")
+		assert.Contains(t, logs.String(), "generate.always-prefix-enum-values is deprecated")
+		assert.Contains(t, logs.String(), "generate.enums.always-prefix-values")
+	})
+
+	t.Run("its replacement is not", func(t *testing.T) {
+		logs := captureLogs(t)
+
+		warnDeprecatedGenerateOptions(&GenerateOptions{Enums: EnumOptions{AlwaysPrefixValues: true}})
+		warnDeprecatedGenerateOptions(&GenerateOptions{})
+		warnDeprecatedGenerateOptions(nil)
+
+		assert.Empty(t, logs.String())
+	})
+}
