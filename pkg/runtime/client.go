@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"sort"
 	"strconv"
 	"strings"
@@ -419,7 +420,7 @@ func replacePathPlaceholders(reqURL string, pathParams map[string]any) string {
 		default:
 			value = fmt.Sprintf("%v", v)
 		}
-		reqURL = strings.ReplaceAll(reqURL, fmt.Sprintf("{%s}", k), value)
+		reqURL = strings.ReplaceAll(reqURL, fmt.Sprintf("{%s}", k), url.PathEscape(value))
 	}
 	return reqURL
 }

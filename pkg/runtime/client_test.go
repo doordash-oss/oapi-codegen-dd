@@ -610,7 +610,7 @@ func TestReplacePathPlaceholders(t *testing.T) {
 	}
 }
 
-func TestClientNumericPathParams(t *testing.T) {
+func TestClientPathParams(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.WriteString(w, r.RequestURI)
 	}))
@@ -629,6 +629,10 @@ func TestClientNumericPathParams(t *testing.T) {
 		{42.5, "/prices/42.5"},
 		{42, "/prices/42"},
 		{"1e6", "/prices/1e6"},
+		{"100%", "/prices/100%25"},
+		{"a/b", "/prices/a%2Fb"},
+		{"a?b#c", "/prices/a%3Fb%23c"},
+		{"a%2Fb", "/prices/a%252Fb"},
 	} {
 		t.Run(tt.path, func(t *testing.T) {
 			req, err := client.CreateRequest(t.Context(), RequestOptionsParameters{
