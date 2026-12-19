@@ -404,12 +404,12 @@ func WithJSONBodyDecoder(fn runtime.JSONBodyDecoderFunc) RouterOption {
 }
 
 // fiberHTTPHandler wraps an http.HandlerFunc with path param injection for Fiber.
-func fiberHTTPHandler(h http.HandlerFunc, pathParams ...string) fiber.Handler {
+func fiberHTTPHandler(h http.HandlerFunc, escaped bool, pathParams ...string) fiber.Handler {
 	return func(c fiber.Ctx) error {
 		return adaptor.HTTPHandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			// Copy path params from Fiber context to http.Request
 			for _, param := range pathParams {
-				r.SetPathValue(param, c.Params(param))
+				r.SetPathValue(param, runtime.DecodePathParam(c.Params(param), escaped))
 			}
 			h(w, r)
 		})(c)
@@ -435,8 +435,8 @@ func NewRouter(app *fiber.App, svc ServiceInterface, opts ...RouterOption) {
 	app.Get("/health", adaptor.HTTPHandlerFunc(httpAdapter.HealthCheck))
 	app.Get("/users", adaptor.HTTPHandlerFunc(httpAdapter.ListUsers))
 	app.Post("/users", adaptor.HTTPHandlerFunc(httpAdapter.CreateUser))
-	app.Get("/users/:id", fiberHTTPHandler(httpAdapter.GetUser, "id"))
-	app.Delete("/users/:id", fiberHTTPHandler(httpAdapter.DeleteUser, "id"))
+	app.Get("/users/:id", fiberHTTPHandler(httpAdapter.GetUser, !app.Config().UnescapePath, "id"))
+	app.Delete("/users/:id", fiberHTTPHandler(httpAdapter.DeleteUser, !app.Config().UnescapePath, "id"))
 }
 
 type GetUserPath struct {

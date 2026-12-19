@@ -379,6 +379,21 @@ type routerConfig struct {
 	jsonBodyDecoder runtime.JSONBodyDecoderFunc
 }
 
+// Echo routers can return either escaped or decoded captures. Reverse the
+// matched route to check which representation supplied the parameter values.
+func echoParamsAreEscaped(c *echo.Context) bool {
+	rawPath := c.Request().URL.RawPath
+	if rawPath == "" {
+		return false
+	}
+	route := c.RouteInfo()
+	values := make([]any, len(route.Parameters))
+	for i, name := range route.Parameters {
+		values[i] = c.Param(name)
+	}
+	return route.Reverse(values...) == rawPath
+}
+
 // WithMiddleware adds middleware to the router.
 func WithMiddleware(mw echo.MiddlewareFunc) RouterOption {
 	return func(cfg *routerConfig) {
@@ -431,14 +446,14 @@ func NewRouter(e *echo.Echo, svc ServiceInterface, opts ...RouterOption) {
 		return nil
 	})
 	e.GET("/users/:id", func(c *echo.Context) error {
-		// Copy path params to request for http.Handler compatibility
-		c.Request().SetPathValue("id", c.Param("id"))
+		escaped := echoParamsAreEscaped(c)
+		c.Request().SetPathValue("id", runtime.DecodePathParam(c.Param("id"), escaped))
 		adapter.GetUser(c.Response(), c.Request())
 		return nil
 	})
 	e.DELETE("/users/:id", func(c *echo.Context) error {
-		// Copy path params to request for http.Handler compatibility
-		c.Request().SetPathValue("id", c.Param("id"))
+		escaped := echoParamsAreEscaped(c)
+		c.Request().SetPathValue("id", runtime.DecodePathParam(c.Param("id"), escaped))
 		adapter.DeleteUser(c.Response(), c.Request())
 		return nil
 	})

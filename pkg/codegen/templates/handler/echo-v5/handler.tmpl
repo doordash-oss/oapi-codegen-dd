@@ -30,6 +30,21 @@ type routerConfig struct {
     jsonBodyDecoder runtime.JSONBodyDecoderFunc
 }
 
+// Echo routers can return either escaped or decoded captures. Reverse the
+// matched route to check which representation supplied the parameter values.
+func echoParamsAreEscaped(c *echo.Context) bool {
+    rawPath := c.Request().URL.RawPath
+    if rawPath == "" {
+        return false
+    }
+    route := c.RouteInfo()
+    values := make([]any, len(route.Parameters))
+    for i, name := range route.Parameters {
+        values[i] = c.Param(name)
+    }
+    return route.Reverse(values...) == rawPath
+}
+
 // WithMiddleware adds middleware to the router.
 func WithMiddleware(mw echo.MiddlewareFunc) RouterOption {
     return func(cfg *routerConfig) {
@@ -79,9 +94,9 @@ func NewRouter(e *echo.Echo, svc {{ $serviceName }}Interface, opts ...RouterOpti
     {{- range $operations }}{{ $op := . }}
         e.{{ $op.Method | caps }}("{{template "router-path" $op.Path}}", func(c *echo.Context) error {
             {{- if $op.PathParams }}
-            // Copy path params to request for http.Handler compatibility
+            escaped := echoParamsAreEscaped(c)
             {{- range $op.PathParams.Schema.Properties }}
-            c.Request().SetPathValue("{{ .JsonFieldName }}", c.Param("{{ .JsonFieldName }}"))
+            c.Request().SetPathValue("{{ .JsonFieldName }}", runtime.DecodePathParam(c.Param("{{ .JsonFieldName }}"), escaped))
             {{- end }}
             {{- end }}
             adapter.{{ $op.ID | ucFirst }}(c.Response(), c.Request())

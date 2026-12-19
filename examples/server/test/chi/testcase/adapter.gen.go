@@ -432,7 +432,7 @@ func (a *HTTPAdapter) GetUser(w http.ResponseWriter, r *http.Request) {
 
 	// Parse path parameters
 	pathParams := &GetUserPath{}
-	pathParamIDStr := chi.URLParam(r, "id")
+	pathParamIDStr := runtime.DecodePathParam(chi.URLParam(r, "id"), r.URL.RawPath != "")
 	pathParams.ID = pathParamIDStr
 	opts.PathParams = pathParams
 	// Validate request
@@ -490,7 +490,7 @@ func (a *HTTPAdapter) DeleteUser(w http.ResponseWriter, r *http.Request) {
 
 	// Parse path parameters
 	pathParams := &DeleteUserPath{}
-	pathParamIDStr := chi.URLParam(r, "id")
+	pathParamIDStr := runtime.DecodePathParam(chi.URLParam(r, "id"), r.URL.RawPath != "")
 	pathParams.ID = pathParamIDStr
 	opts.PathParams = pathParams
 	// Validate request
@@ -540,7 +540,7 @@ func (a *HTTPAdapter) GetUserAvatar(w http.ResponseWriter, r *http.Request) {
 
 	// Parse path parameters
 	pathParams := &GetUserAvatarPath{}
-	pathParamIDStr := chi.URLParam(r, "id")
+	pathParamIDStr := runtime.DecodePathParam(chi.URLParam(r, "id"), r.URL.RawPath != "")
 	pathParams.ID = pathParamIDStr
 	opts.PathParams = pathParams
 	// Validate request
@@ -605,7 +605,7 @@ func (a *HTTPAdapter) UploadUserAvatar(w http.ResponseWriter, r *http.Request) {
 
 	// Parse path parameters
 	pathParams := &UploadUserAvatarPath{}
-	pathParamIDStr := chi.URLParam(r, "id")
+	pathParamIDStr := runtime.DecodePathParam(chi.URLParam(r, "id"), r.URL.RawPath != "")
 	pathParams.ID = pathParamIDStr
 	opts.PathParams = pathParams
 	// Parse request body
@@ -972,7 +972,7 @@ func (a *HTTPAdapter) GetItemsByType(w http.ResponseWriter, r *http.Request) {
 
 	// Parse path parameters
 	pathParams := &GetItemsByTypePath{}
-	pathParamTypeStr := chi.URLParam(r, "type")
+	pathParamTypeStr := runtime.DecodePathParam(chi.URLParam(r, "type"), r.URL.RawPath != "")
 	pathParams.Type = pathParamTypeStr
 	opts.PathParams = pathParams
 	// Validate request
@@ -1297,7 +1297,7 @@ func (a *HTTPAdapter) GetCategory(w http.ResponseWriter, r *http.Request) {
 
 	// Parse path parameters
 	pathParams := &GetCategoryPath{}
-	pathParamCategoryIDStr := chi.URLParam(r, "categoryId")
+	pathParamCategoryIDStr := runtime.DecodePathParam(chi.URLParam(r, "categoryId"), r.URL.RawPath != "")
 
 	pathParamCategoryID, err := runtime.ParseString[int](pathParamCategoryIDStr)
 	if err != nil {
@@ -1418,9 +1418,9 @@ func (a *HTTPAdapter) GetItemsByStatus(w http.ResponseWriter, r *http.Request) {
 
 	// Parse path parameters
 	pathParams := &GetItemsByStatusPath{}
-	pathParamTypeStr := chi.URLParam(r, "type")
+	pathParamTypeStr := runtime.DecodePathParam(chi.URLParam(r, "type"), r.URL.RawPath != "")
 	pathParams.Type = pathParamTypeStr
-	pathParamRatingStr := chi.URLParam(r, "rating")
+	pathParamRatingStr := runtime.DecodePathParam(chi.URLParam(r, "rating"), r.URL.RawPath != "")
 
 	pathParamRating, err := runtime.ParseString[float32](pathParamRatingStr)
 	if err != nil {
@@ -1491,9 +1491,9 @@ func (a *HTTPAdapter) GetUserPost(w http.ResponseWriter, r *http.Request) {
 
 	// Parse path parameters
 	pathParams := &GetUserPostPath{}
-	pathParamIDStr := chi.URLParam(r, "id")
+	pathParamIDStr := runtime.DecodePathParam(chi.URLParam(r, "id"), r.URL.RawPath != "")
 	pathParams.ID = pathParamIDStr
-	pathParamPostIDStr := chi.URLParam(r, "postId")
+	pathParamPostIDStr := runtime.DecodePathParam(chi.URLParam(r, "postId"), r.URL.RawPath != "")
 	pathParams.PostID = pathParamPostIDStr
 	opts.PathParams = pathParams
 	// Validate request

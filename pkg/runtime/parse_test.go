@@ -371,3 +371,10 @@ func BenchmarkParseString_Bool(b *testing.B) {
 		_, _ = ParseString[bool]("true")
 	}
 }
+
+func TestDecodePathParam(t *testing.T) {
+	assert.Equal(t, "a,b+c", DecodePathParam("a%2Cb+c", true))
+	assert.Equal(t, "a%2Fb", DecodePathParam("a%252Fb", true))
+	assert.Equal(t, "a%2Fb", DecodePathParam("a%2Fb", false))
+	assert.Equal(t, "100%", DecodePathParam("100%", true))
+}

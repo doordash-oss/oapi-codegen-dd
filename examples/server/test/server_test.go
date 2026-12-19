@@ -226,17 +226,43 @@ func TestCreateUser_JSONBody(t *testing.T) {
 func TestGetUser_PathParam(t *testing.T) {
 	for _, tc := range testServers() {
 		t.Run(tc.name, func(t *testing.T) {
-			req := httptest.NewRequest("GET", "/users/user-123", nil)
+			for _, id := range []string{"user-123", "a,b", "a;b", "a%2Fb", "a%2Fb,c"} {
+				t.Run(id, func(t *testing.T) {
+					req := httptest.NewRequest("GET", "/users/"+url.PathEscape(id), nil)
+					resp, err := tc.handler.Do(req)
+					require.NoError(t, err)
+					defer func() { _ = resp.Body.Close() }()
+
+					require.Equal(t, http.StatusOK, resp.StatusCode)
+					var user map[string]any
+					require.NoError(t, json.NewDecoder(resp.Body).Decode(&user))
+					assert.Equal(t, id, user["id"])
+				})
+			}
+		})
+	}
+}
+
+// A router configured to decode captures already supplies the original ID.
+func TestGetUser_PredecodedPathParam(t *testing.T) {
+	app := fiber.New(fiber.Config{UnescapePath: true})
+	fiberapi.NewRouter(app, fiberapi.NewService())
+	e := echov5.NewWithConfig(echov5.Config{Router: echov5.NewRouter(echov5.RouterConfig{
+		UnescapePathParamValues: true,
+	})})
+	echov5api.NewRouter(e, echov5api.NewService())
+
+	for _, tc := range []serverTestCase{{"fiber", fiberHandler{app}}, {"echo-v5", httpHandler{e}}} {
+		t.Run(tc.name, func(t *testing.T) {
+			const id = "a%2Fb,c"
+			req := httptest.NewRequest("GET", "/users/"+url.PathEscape(id), nil)
 			resp, err := tc.handler.Do(req)
 			require.NoError(t, err)
 			defer func() { _ = resp.Body.Close() }()
-
-			assert.Equal(t, http.StatusOK, resp.StatusCode)
-
+			require.Equal(t, http.StatusOK, resp.StatusCode)
 			var user map[string]any
-			err = json.NewDecoder(resp.Body).Decode(&user)
-			require.NoError(t, err)
-			assert.Equal(t, "user-123", user["id"])
+			require.NoError(t, json.NewDecoder(resp.Body).Decode(&user))
+			assert.Equal(t, id, user["id"])
 		})
 	}
 }

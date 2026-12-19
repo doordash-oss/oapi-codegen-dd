@@ -1541,25 +1541,25 @@ func NewRouter(e *echo.Echo, svc ServiceInterface, opts ...RouterOption) {
 	})
 	e.GET("/users/:id", func(c echo.Context) error {
 		// Copy path params to request for http.Handler compatibility
-		c.Request().SetPathValue("id", c.Param("id"))
+		c.Request().SetPathValue("id", runtime.DecodePathParam(c.Param("id"), c.Request().URL.RawPath != ""))
 		adapter.GetUser(c.Response(), c.Request())
 		return nil
 	})
 	e.DELETE("/users/:id", func(c echo.Context) error {
 		// Copy path params to request for http.Handler compatibility
-		c.Request().SetPathValue("id", c.Param("id"))
+		c.Request().SetPathValue("id", runtime.DecodePathParam(c.Param("id"), c.Request().URL.RawPath != ""))
 		adapter.DeleteUser(c.Response(), c.Request())
 		return nil
 	})
 	e.GET("/users/:id/avatar", func(c echo.Context) error {
 		// Copy path params to request for http.Handler compatibility
-		c.Request().SetPathValue("id", c.Param("id"))
+		c.Request().SetPathValue("id", runtime.DecodePathParam(c.Param("id"), c.Request().URL.RawPath != ""))
 		adapter.GetUserAvatar(c.Response(), c.Request())
 		return nil
 	})
 	e.PUT("/users/:id/avatar", func(c echo.Context) error {
 		// Copy path params to request for http.Handler compatibility
-		c.Request().SetPathValue("id", c.Param("id"))
+		c.Request().SetPathValue("id", runtime.DecodePathParam(c.Param("id"), c.Request().URL.RawPath != ""))
 		adapter.UploadUserAvatar(c.Response(), c.Request())
 		return nil
 	})
@@ -1585,7 +1585,7 @@ func NewRouter(e *echo.Echo, svc ServiceInterface, opts ...RouterOption) {
 	})
 	e.GET("/items/:type", func(c echo.Context) error {
 		// Copy path params to request for http.Handler compatibility
-		c.Request().SetPathValue("type", c.Param("type"))
+		c.Request().SetPathValue("type", runtime.DecodePathParam(c.Param("type"), c.Request().URL.RawPath != ""))
 		adapter.GetItemsByType(c.Response(), c.Request())
 		return nil
 	})
@@ -1607,21 +1607,21 @@ func NewRouter(e *echo.Echo, svc ServiceInterface, opts ...RouterOption) {
 	})
 	e.GET("/categories/:categoryId", func(c echo.Context) error {
 		// Copy path params to request for http.Handler compatibility
-		c.Request().SetPathValue("categoryId", c.Param("categoryId"))
+		c.Request().SetPathValue("categoryId", runtime.DecodePathParam(c.Param("categoryId"), c.Request().URL.RawPath != ""))
 		adapter.GetCategory(c.Response(), c.Request())
 		return nil
 	})
 	e.GET("/items/:type/:rating", func(c echo.Context) error {
 		// Copy path params to request for http.Handler compatibility
-		c.Request().SetPathValue("type", c.Param("type"))
-		c.Request().SetPathValue("rating", c.Param("rating"))
+		c.Request().SetPathValue("type", runtime.DecodePathParam(c.Param("type"), c.Request().URL.RawPath != ""))
+		c.Request().SetPathValue("rating", runtime.DecodePathParam(c.Param("rating"), c.Request().URL.RawPath != ""))
 		adapter.GetItemsByStatus(c.Response(), c.Request())
 		return nil
 	})
 	e.GET("/users/:id/posts/:postId", func(c echo.Context) error {
 		// Copy path params to request for http.Handler compatibility
-		c.Request().SetPathValue("id", c.Param("id"))
-		c.Request().SetPathValue("postId", c.Param("postId"))
+		c.Request().SetPathValue("id", runtime.DecodePathParam(c.Param("id"), c.Request().URL.RawPath != ""))
+		c.Request().SetPathValue("postId", runtime.DecodePathParam(c.Param("postId"), c.Request().URL.RawPath != ""))
 		adapter.GetUserPost(c.Response(), c.Request())
 		return nil
 	})

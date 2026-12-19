@@ -207,7 +207,7 @@ func (a *HTTPAdapter) GetUser(w http.ResponseWriter, r *http.Request) {
 
 	// Parse path parameters
 	pathParams := &GetUserPath{}
-	pathParamIDStr := chi.URLParam(r, "id")
+	pathParamIDStr := runtime.DecodePathParam(chi.URLParam(r, "id"), r.URL.RawPath != "")
 	pathParams.ID = pathParamIDStr
 	opts.PathParams = pathParams
 
@@ -255,7 +255,7 @@ func (a *HTTPAdapter) DeleteUser(w http.ResponseWriter, r *http.Request) {
 
 	// Parse path parameters
 	pathParams := &DeleteUserPath{}
-	pathParamIDStr := chi.URLParam(r, "id")
+	pathParamIDStr := runtime.DecodePathParam(chi.URLParam(r, "id"), r.URL.RawPath != "")
 	pathParams.ID = pathParamIDStr
 	opts.PathParams = pathParams
 
