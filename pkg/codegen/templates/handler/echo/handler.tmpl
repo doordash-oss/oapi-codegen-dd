@@ -81,7 +81,7 @@ func NewRouter(e *echo.Echo, svc {{ $serviceName }}Interface, opts ...RouterOpti
             {{- if $op.PathParams }}
             // Copy path params to request for http.Handler compatibility
             {{- range $op.PathParams.Schema.Properties }}
-            c.Request().SetPathValue("{{ .JsonFieldName }}", c.Param("{{ .JsonFieldName }}"))
+            c.Request().SetPathValue("{{ .JsonFieldName }}", runtime.DecodePathParam(c.Param("{{ .JsonFieldName }}"), c.Request().URL.RawPath != ""))
             {{- end }}
             {{- end }}
             adapter.{{ $op.ID | ucFirst }}(c.Response(), c.Request())

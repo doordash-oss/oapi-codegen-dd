@@ -11,6 +11,7 @@
 package runtime
 
 import (
+	"net/url"
 	"reflect"
 	"strconv"
 	"time"
@@ -119,4 +120,15 @@ func ParseStringSlice[T any](values []string, format ...string) ([]T, error) {
 		result[i] = parsed
 	}
 	return result, nil
+}
+
+// DecodePathParam unescapes a router capture when the router matched an
+// escaped path. Already-decoded values and invalid escapes are preserved.
+func DecodePathParam(value string, escaped bool) string {
+	if escaped {
+		if decoded, err := url.PathUnescape(value); err == nil {
+			return decoded
+		}
+	}
+	return value
 }

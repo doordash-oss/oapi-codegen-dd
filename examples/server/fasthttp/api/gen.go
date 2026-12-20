@@ -412,7 +412,7 @@ func fasthttpHandler(h http.HandlerFunc, pathParams ...string) fasthttp.RequestH
 			// Copy path params from fasthttp context to http.Request
 			for _, param := range pathParams {
 				if v := ctx.UserValue(param); v != nil {
-					r.SetPathValue(param, v.(string))
+					r.SetPathValue(param, runtime.DecodePathParam(v.(string), true))
 				}
 			}
 			h(w, r)

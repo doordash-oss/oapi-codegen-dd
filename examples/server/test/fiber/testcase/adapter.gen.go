@@ -1509,12 +1509,12 @@ func WithJSONBodyDecoder(fn runtime.JSONBodyDecoderFunc) RouterOption {
 }
 
 // fiberHTTPHandler wraps an http.HandlerFunc with path param injection for Fiber.
-func fiberHTTPHandler(h http.HandlerFunc, pathParams ...string) fiber.Handler {
+func fiberHTTPHandler(h http.HandlerFunc, escaped bool, pathParams ...string) fiber.Handler {
 	return func(c fiber.Ctx) error {
 		return adaptor.HTTPHandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			// Copy path params from Fiber context to http.Request
 			for _, param := range pathParams {
-				r.SetPathValue(param, c.Params(param))
+				r.SetPathValue(param, runtime.DecodePathParam(c.Params(param), escaped))
 			}
 			h(w, r)
 		})(c)
@@ -1541,23 +1541,23 @@ func NewRouter(app *fiber.App, svc ServiceInterface, opts ...RouterOption) {
 	app.Get("/users", adaptor.HTTPHandlerFunc(httpAdapter.ListUsers))
 	app.Post("/users", adaptor.HTTPHandlerFunc(httpAdapter.CreateUser))
 	app.Post("/users/import", adaptor.HTTPHandlerFunc(httpAdapter.ImportUsers))
-	app.Get("/users/:id", fiberHTTPHandler(httpAdapter.GetUser, "id"))
-	app.Delete("/users/:id", fiberHTTPHandler(httpAdapter.DeleteUser, "id"))
-	app.Get("/users/:id/avatar", fiberHTTPHandler(httpAdapter.GetUserAvatar, "id"))
-	app.Put("/users/:id/avatar", fiberHTTPHandler(httpAdapter.UploadUserAvatar, "id"))
+	app.Get("/users/:id", fiberHTTPHandler(httpAdapter.GetUser, !app.Config().UnescapePath, "id"))
+	app.Delete("/users/:id", fiberHTTPHandler(httpAdapter.DeleteUser, !app.Config().UnescapePath, "id"))
+	app.Get("/users/:id/avatar", fiberHTTPHandler(httpAdapter.GetUserAvatar, !app.Config().UnescapePath, "id"))
+	app.Put("/users/:id/avatar", fiberHTTPHandler(httpAdapter.UploadUserAvatar, !app.Config().UnescapePath, "id"))
 	app.Post("/contact", adaptor.HTTPHandlerFunc(httpAdapter.SubmitContactForm))
 	app.Post("/notes", adaptor.HTTPHandlerFunc(httpAdapter.CreateNote))
 	app.Post("/xml-data", adaptor.HTTPHandlerFunc(httpAdapter.ProcessXMLData))
 	app.Get("/export", adaptor.HTTPHandlerFunc(httpAdapter.ExportData))
 	app.Post("/oauth/token", adaptor.HTTPHandlerFunc(httpAdapter.GetOAuthToken))
-	app.Get("/items/:type", fiberHTTPHandler(httpAdapter.GetItemsByType, "type"))
+	app.Get("/items/:type", fiberHTTPHandler(httpAdapter.GetItemsByType, !app.Config().UnescapePath, "type"))
 	app.Get("/search", adaptor.HTTPHandlerFunc(httpAdapter.Search))
 	app.Get("/status", adaptor.HTTPHandlerFunc(httpAdapter.GetStatus))
 	app.Post("/images", adaptor.HTTPHandlerFunc(httpAdapter.UploadImage))
 	app.Get("/products", adaptor.HTTPHandlerFunc(httpAdapter.ListProducts))
-	app.Get("/categories/:categoryId", fiberHTTPHandler(httpAdapter.GetCategory, "categoryId"))
-	app.Get("/items/:type/:rating", fiberHTTPHandler(httpAdapter.GetItemsByStatus, "type", "rating"))
-	app.Get("/users/:id/posts/:postId", fiberHTTPHandler(httpAdapter.GetUserPost, "id", "postId"))
+	app.Get("/categories/:categoryId", fiberHTTPHandler(httpAdapter.GetCategory, !app.Config().UnescapePath, "categoryId"))
+	app.Get("/items/:type/:rating", fiberHTTPHandler(httpAdapter.GetItemsByStatus, !app.Config().UnescapePath, "type", "rating"))
+	app.Get("/users/:id/posts/:postId", fiberHTTPHandler(httpAdapter.GetUserPost, !app.Config().UnescapePath, "id", "postId"))
 	app.Post("/orders", adaptor.HTTPHandlerFunc(httpAdapter.CreateOrder))
 	app.Post("/companies", adaptor.HTTPHandlerFunc(httpAdapter.CreateCompany))
 }

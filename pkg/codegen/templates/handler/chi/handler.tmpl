@@ -17,7 +17,7 @@ limitations under the License.
 
 {{define "router-import"}}"github.com/go-chi/chi/v5"{{end}}
 
-{{define "get-path-param"}}chi.URLParam(r, "{{ . }}"){{end}}
+{{define "get-path-param"}}runtime.DecodePathParam(chi.URLParam(r, "{{ . }}"), r.URL.RawPath != ""){{end}}
 
 {{/* router-path converts OpenAPI path to chi format: /** -> /* */}}
 {{define "router-path"}}{{ escapeGoString (replace . "/**" "/*") }}{{end}}

@@ -432,13 +432,13 @@ func NewRouter(e *echo.Echo, svc ServiceInterface, opts ...RouterOption) {
 	})
 	e.GET("/users/:id", func(c echo.Context) error {
 		// Copy path params to request for http.Handler compatibility
-		c.Request().SetPathValue("id", c.Param("id"))
+		c.Request().SetPathValue("id", runtime.DecodePathParam(c.Param("id"), c.Request().URL.RawPath != ""))
 		adapter.GetUser(c.Response(), c.Request())
 		return nil
 	})
 	e.DELETE("/users/:id", func(c echo.Context) error {
 		// Copy path params to request for http.Handler compatibility
-		c.Request().SetPathValue("id", c.Param("id"))
+		c.Request().SetPathValue("id", runtime.DecodePathParam(c.Param("id"), c.Request().URL.RawPath != ""))
 		adapter.DeleteUser(c.Response(), c.Request())
 		return nil
 	})

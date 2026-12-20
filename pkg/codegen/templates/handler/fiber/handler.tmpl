@@ -55,12 +55,12 @@ func WithJSONBodyDecoder(fn runtime.JSONBodyDecoderFunc) RouterOption {
 }
 
 // fiberHTTPHandler wraps an http.HandlerFunc with path param injection for Fiber.
-func fiberHTTPHandler(h http.HandlerFunc, pathParams ...string) fiber.Handler {
+func fiberHTTPHandler(h http.HandlerFunc, escaped bool, pathParams ...string) fiber.Handler {
     return func(c fiber.Ctx) error {
         return adaptor.HTTPHandlerFunc(func(w http.ResponseWriter, r *http.Request) {
             // Copy path params from Fiber context to http.Request
             for _, param := range pathParams {
-                r.SetPathValue(param, c.Params(param))
+                r.SetPathValue(param, runtime.DecodePathParam(c.Params(param), escaped))
             }
             h(w, r)
         })(c)
@@ -92,7 +92,7 @@ func NewRouter(app *fiber.App, svc {{ $serviceName }}Interface, opts ...RouterOp
     }
     {{- range $operations }}{{ $op := . }}
         {{- if $op.PathParams }}
-        app.{{ $op.Method | lower | ucFirst }}("{{template "router-path" $op.Path}}", fiberHTTPHandler(httpAdapter.{{ $op.ID | ucFirst }}{{ range $op.PathParams.Schema.Properties }}, "{{ .JsonFieldName }}"{{ end }}))
+        app.{{ $op.Method | lower | ucFirst }}("{{template "router-path" $op.Path}}", fiberHTTPHandler(httpAdapter.{{ $op.ID | ucFirst }}, !app.Config().UnescapePath{{ range $op.PathParams.Schema.Properties }}, "{{ .JsonFieldName }}"{{ end }}))
         {{- else }}
         app.{{ $op.Method | lower | ucFirst }}("{{template "router-path" $op.Path}}", adaptor.HTTPHandlerFunc(httpAdapter.{{ $op.ID | ucFirst }}))
         {{- end }}
