@@ -7,7 +7,7 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/iancoleman/strcase v0.3.0
 	github.com/pb33f/go-yaml v0.2.0
-	github.com/pb33f/libopenapi v0.45.5
+	github.com/pb33f/libopenapi v0.46.0
 	github.com/stretchr/testify v1.12.1
 	go.yaml.in/yaml/v4 v4.0.0
 	golang.org/x/tools v0.54.0
