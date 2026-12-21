@@ -647,3 +647,20 @@ func TestWithoutSelfArms(t *testing.T) {
 		})
 	}
 }
+
+// Two unions that list each other decoded each other before consuming any
+// input, a stack overflow. Each now accepts the other's remaining arms.
+func TestMutuallyReferencingUnionArms(t *testing.T) {
+	code, err := Generate([]byte(readTestdata(t, "union-mutual-reference.yml")), Configuration{
+		PackageName: "testpkg",
+		Output:      &Output{UseSingleFile: true},
+		Generate:    &GenerateOptions{Client: true},
+	})
+	require.NoError(t, err)
+	combined := code.GetCombined()
+
+	assert.Contains(t, combined, "runtime.Either[Other, Gone]")
+	assert.Contains(t, combined, "runtime.Either[Gone, Other]")
+	assert.NotContains(t, combined, "Either[B, Gone]")
+	assert.NotContains(t, combined, "Either[A, Other]")
+}

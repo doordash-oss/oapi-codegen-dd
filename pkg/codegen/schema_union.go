@@ -13,6 +13,7 @@ package codegen
 import (
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 
 	"github.com/pb33f/libopenapi/datamodel/high/base"
@@ -510,13 +511,69 @@ func withoutSelfArms(arms []*base.SchemaProxy, selfRef, keyword string) []*base.
 		if arm != nil && arm.GetReference() == selfRef {
 			continue
 		}
+		if flat, reaches := flattenCycle(arm, selfRef, map[string]bool{}); reaches {
+			kept = append(kept, flat...)
+			continue
+		}
 		kept = append(kept, arm)
 	}
-	if len(kept) == 0 || len(kept) == len(arms) {
+	if len(kept) == 0 || slices.Equal(kept, arms) {
 		return arms
 	}
 
 	slog.Warn(keyword+": dropping the arm that refers to the union itself, it matches nothing the other arms do not and decoding it never ends",
 		"schema", selfRef)
 	return kept
+}
+
+// flattenCycle handles a union arm that reaches selfRef through union arms
+// only, as B does here:
+//
+//	A: {oneOf: [B, Gone]}
+//	B: {oneOf: [A, Other]}
+//
+// Decoding A decodes B, which decodes A, before any input is consumed. The arm
+// is replaced with the arms of the union it names, minus the ones that lead
+// back, so A accepts Other and Gone, as the spec means, and B likewise. The
+// result depends only on the schema being generated, not on generation order.
+// reaches is false, and arm is left alone, when it does not lead back to
+// selfRef, or when a union on the way has a discriminator.
+func flattenCycle(arm *base.SchemaProxy, selfRef string, visiting map[string]bool) (flat []*base.SchemaProxy, reaches bool) {
+	if arm == nil {
+		return nil, false
+	}
+	ref := arm.GetReference()
+	if ref == selfRef {
+		return nil, true
+	}
+	if ref == "" || visiting[ref] {
+		return nil, false
+	}
+	schema := arm.Schema()
+	if schema == nil || schema.Discriminator != nil || len(schema.AllOf) > 0 || schema.Properties != nil && schema.Properties.Len() > 0 {
+		return nil, false
+	}
+	subArms := append(slices.Clone(schema.OneOf), schema.AnyOf...)
+	if len(subArms) == 0 {
+		return nil, false
+	}
+
+	visiting[ref] = true
+	defer delete(visiting, ref)
+	for _, sub := range subArms {
+		subFlat, subReaches := flattenCycle(sub, selfRef, visiting)
+		if !subReaches {
+			subFlat = []*base.SchemaProxy{sub}
+		}
+		reaches = reaches || subReaches
+		for _, f := range subFlat {
+			if !slices.Contains(flat, f) {
+				flat = append(flat, f)
+			}
+		}
+	}
+	if !reaches {
+		return nil, false
+	}
+	return flat, true
 }

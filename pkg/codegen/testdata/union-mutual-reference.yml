@@ -1,0 +1,35 @@
+openapi: 3.0.0
+info:
+  title: Unions that list each other as an arm
+  version: 1.0.0
+paths:
+  /a:
+    get:
+      operationId: getA
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/A'
+components:
+  schemas:
+    Gone:
+      type: object
+      properties:
+        since:
+          type: string
+    Other:
+      type: object
+      properties:
+        id:
+          type: string
+    A:
+      oneOf:
+        - $ref: '#/components/schemas/B'
+        - $ref: '#/components/schemas/Gone'
+    B:
+      oneOf:
+        - $ref: '#/components/schemas/A'
+        - $ref: '#/components/schemas/Other'
