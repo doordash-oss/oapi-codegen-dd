@@ -210,6 +210,9 @@ func (o Configuration) OverwriteWith(other Configuration) Configuration {
 			if other.Generate.DefaultIntType != "" {
 				o.Generate.DefaultIntType = other.Generate.DefaultIntType
 			}
+			if other.Generate.FreeFormSchemaType != "" {
+				o.Generate.FreeFormSchemaType = other.Generate.FreeFormSchemaType
+			}
 			if other.Generate.AlwaysPrefixEnumValues {
 				o.Generate.AlwaysPrefixEnumValues = other.Generate.AlwaysPrefixEnumValues
 			}
@@ -420,6 +423,9 @@ type GenerateOptions struct {
 	// DefaultIntType specifies the default integer type to use. Defaults to "int".
 	DefaultIntType string `yaml:"default-int-type"`
 
+	// FreeFormSchemaType maps untyped, free-form schemas to struct{} (default) or json.RawMessage.
+	FreeFormSchemaType string `yaml:"free-form-schema-type,omitempty"`
+
 	// AlwaysPrefixEnumValues specifies whether to always prefix enum values with the schema name. Defaults to false.
 	//
 	// Deprecated: use Enums.AlwaysPrefixValues. While this is true, the
@@ -440,6 +446,12 @@ type GenerateOptions struct {
 
 // Validate returns an error if any generate options are invalid.
 func (o GenerateOptions) Validate() error {
+	switch o.FreeFormSchemaType {
+	case "", "struct{}", "json.RawMessage":
+	default:
+		return fmt.Errorf("generate.free-form-schema-type must be struct{} or json.RawMessage, got %q", o.FreeFormSchemaType)
+	}
+
 	for _, tag := range o.AdditionalTags {
 		if tag == "" || strings.ContainsAny(tag, " \t\"'`:") {
 			return fmt.Errorf("%w: %q", ErrInvalidAdditionalTag, tag)

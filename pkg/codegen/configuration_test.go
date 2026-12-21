@@ -239,13 +239,15 @@ func TestConfiguration_OverwriteWith(t *testing.T) {
 		}
 		overrides := Configuration{
 			Generate: &GenerateOptions{
-				DefaultIntType: "int64",
+				DefaultIntType:     "int64",
+				FreeFormSchemaType: "json.RawMessage",
 			},
 		}
 
 		result := userConfig.OverwriteWith(overrides)
 		assert.True(t, result.Generate.Client)                   // not overwritten
 		assert.Equal(t, "int64", result.Generate.DefaultIntType) // overwritten
+		assert.Equal(t, "json.RawMessage", result.Generate.FreeFormSchemaType)
 	})
 
 	t.Run("other Client fields overwrite user Client fields", func(t *testing.T) {
@@ -355,6 +357,12 @@ func TestBasePathOverwriteWith(t *testing.T) {
 }
 
 func TestGenerateOptions_Validate(t *testing.T) {
+	t.Run("free-form schema type", func(t *testing.T) {
+		assert.NoError(t, GenerateOptions{FreeFormSchemaType: "struct{}"}.Validate())
+		assert.NoError(t, GenerateOptions{FreeFormSchemaType: "json.RawMessage"}.Validate())
+		assert.ErrorContains(t, GenerateOptions{FreeFormSchemaType: "string"}.Validate(), "free-form-schema-type")
+	})
+
 	t.Run("valid tags", func(t *testing.T) {
 		o := GenerateOptions{AdditionalTags: []string{"yaml", "toml", "mapstructure"}}
 		assert.NoError(t, o.Validate())

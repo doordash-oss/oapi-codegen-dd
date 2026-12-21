@@ -280,6 +280,23 @@ generate:
   default-int-type: int64
 ```
 
+#### `generate.free-form-schema-type`
+**Type:** `string` (`"struct{}"` | `"json.RawMessage"`) | **Default:** `"struct{}"`
+
+Use `json.RawMessage` to keep an arbitrary JSON payload until your code is ready to decode it.
+This applies to empty schemas (`{}`), schemas with only a description, and forms such as
+`not: {type: 'null'}` and `anyOf: [{}, {type: 'null'}]`. An explicit `type: object`
+still generates an object or map. A per-schema `x-go-type` takes precedence.
+
+```yaml
+generate:
+  free-form-schema-type: json.RawMessage
+```
+
+An optional field uses a `json.RawMessage` value with `omitempty`. An absent field stays
+nil and is omitted when marshaled. An explicit JSON `null` is stored as the bytes
+`null` and is written back as `null`. A required field always keeps its key.
+
 #### `generate.always-prefix-enum-values`
 **Type:** `boolean` | **Default:** `false`
 

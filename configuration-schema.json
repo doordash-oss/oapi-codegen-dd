@@ -134,6 +134,12 @@
           "type": "string",
           "description": "DefaultIntType specifies the default integer type to use in the generated code. Can be 'int', 'int32', or 'int64'. Defaults to 'int'."
         },
+        "free-form-schema-type": {
+          "type": "string",
+          "enum": ["struct{}", "json.RawMessage"],
+          "default": "struct{}",
+          "description": "Go type for free-form JSON schemas without an explicit type."
+        },
         "always-prefix-enum-values": {
             "type": "boolean",
             "deprecated": true,

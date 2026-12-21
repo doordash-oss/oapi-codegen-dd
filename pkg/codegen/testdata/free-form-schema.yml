@@ -1,0 +1,25 @@
+openapi: 3.1.0
+info:
+  title: Free-form JSON
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    Item:
+      type: object
+      required: [payload]
+      properties:
+        payload: {}
+        optional: {}
+        described: {description: Arbitrary JSON}
+        nonNull: {not: {type: 'null'}}
+        nullable: {anyOf: [{}, {type: 'null'}]}
+        named: {$ref: '#/components/schemas/Payload'}
+        namedNullable: {$ref: '#/components/schemas/NullablePayload'}
+        object: {type: object}
+        custom: {x-go-type: string}
+        text: {anyOf: [{type: string}, {type: 'null'}]}
+        constrained: {minLength: 1}
+        excluded: {not: {type: string}}
+    Payload: {}
+    NullablePayload: {anyOf: [{}, {type: 'null'}]}

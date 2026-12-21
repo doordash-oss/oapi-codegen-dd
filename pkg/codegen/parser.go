@@ -66,6 +66,7 @@ type Parser struct {
 type ParseOptions struct {
 	OmitDescription        bool
 	DefaultIntType         string
+	FreeFormSchemaType     string
 	AlwaysPrefixEnumValues bool
 	AdditionalTags         []string
 	SkipValidation         bool

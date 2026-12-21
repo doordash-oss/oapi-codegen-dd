@@ -58,6 +58,7 @@ type GoSchema struct {
 
 	DefineViaAlias   bool
 	IsPrimitiveAlias bool
+	freeFormJSON     bool
 	OpenAPISchema    *base.Schema
 }
 
@@ -511,10 +512,12 @@ func GenerateGoSchema(schemaProxy *base.SchemaProxy, options ParseOptions) (GoSc
 					hasNilType:   slices.Contains(schema.Type, "null"),
 					specLocation: options.specLocation,
 				})
+				raw := options.useRawMessage(schema)
 				return GoSchema{
 					GoType:           refType,
 					DefineViaAlias:   true,
-					IsPrimitiveAlias: isPrimitiveAlias,
+					IsPrimitiveAlias: isPrimitiveAlias || raw,
+					freeFormJSON:     raw,
 					Description:      schema.Description,
 					OpenAPISchema:    schema,
 					Constraints:      constraints,

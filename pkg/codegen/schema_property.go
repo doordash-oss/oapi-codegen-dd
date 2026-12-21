@@ -98,7 +98,8 @@ func (p Property) IsPointerType() bool {
 			return false
 		}
 	}
-	if strings.HasPrefix(typeDef, "map[") || strings.HasPrefix(typeDef, "[]") {
+	// A nil RawMessage represents an absent key. A pointer would also turn explicit null into nil.
+	if p.Schema.freeFormJSON || strings.HasPrefix(typeDef, "map[") || strings.HasPrefix(typeDef, "[]") {
 		return false
 	}
 
@@ -109,7 +110,7 @@ func (p Property) IsPointerType() bool {
 // OmitsNil reports whether a nil value leaves the property's key out of the JSON object.
 // A required key is written even then, as null.
 func (p Property) OmitsNil() bool {
-	return p.IsPointerType() && !p.Constraints.RequiredKey
+	return (p.IsPointerType() || p.Schema.freeFormJSON) && !p.Constraints.RequiredKey
 }
 
 // needsCustomValidation returns true if this property needs custom validation logic
