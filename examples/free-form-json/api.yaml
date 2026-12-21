@@ -1,0 +1,14 @@
+openapi: 3.1.0
+info:
+  title: Event payloads
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    Event:
+      type: object
+      required: [data]
+      properties:
+        data: {}
+        metadata:
+          description: Additional JSON supplied by the sender.

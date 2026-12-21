@@ -19,6 +19,50 @@ import (
 	"github.com/pb33f/libopenapi/datamodel/high/base"
 )
 
+// A reference to a nullable component must use the same representation as
+// its definition, where generateUnion already strips the null arm.
+func (o ParseOptions) useRawMessage(s *base.Schema) bool {
+	if o.FreeFormSchemaType != "json.RawMessage" || s == nil || len(s.Type) != 0 {
+		return false
+	}
+	if isNullableUnion(s) {
+		for _, arm := range slices.Concat(s.AnyOf, s.OneOf) {
+			if arm == nil {
+				continue
+			}
+			if value := arm.Schema(); value != nil && !isNullSchema(value) {
+				return isFreeFormJSON(value)
+			}
+		}
+	}
+	return isFreeFormJSON(s)
+}
+
+func isFreeFormJSON(s *base.Schema) bool {
+	// Untyped schemas can still constrain the value.
+	if s.Format != "" || s.Pattern != "" || s.MinLength != nil || s.MaxLength != nil ||
+		s.Minimum != nil || s.Maximum != nil || s.MultipleOf != nil || s.ExclusiveMinimum != nil || s.ExclusiveMaximum != nil ||
+		s.MinItems != nil || s.MaxItems != nil || s.UniqueItems != nil || s.Contains != nil || len(s.PrefixItems) > 0 ||
+		s.MinProperties != nil || s.MaxProperties != nil || len(s.Required) > 0 || s.PropertyNames != nil ||
+		s.DependentRequired != nil || s.DependentSchemas != nil || s.UnevaluatedProperties != nil || s.UnevaluatedItems != nil ||
+		(s.BooleanSchema != nil && !*s.BooleanSchema) {
+		return false
+	}
+	if s.Extensions != nil && s.Extensions.GetOrZero(extPropGoType) != nil {
+		return false
+	}
+	if s.Not != nil {
+		// Excluding only null still allows every other JSON value.
+		if excluded := s.Not.Schema(); excluded == nil || !isNullSchema(excluded) {
+			return false
+		}
+		withoutNot := *s
+		withoutNot.Not = nil
+		s = &withoutNot
+	}
+	return isAnnotationOnlySchema(s)
+}
+
 func createObjectSchema(schema *base.Schema, options ParseOptions) (GoSchema, error) {
 	var (
 		outType     string
@@ -61,6 +105,11 @@ func createObjectSchema(schema *base.Schema, options ParseOptions) (GoSchema, er
 			outType = "map[string]any"
 			outSchema.GoType = outType
 			outSchema.DefineViaAlias = true
+		} else if options.useRawMessage(schema) {
+			outSchema.GoType = "json.RawMessage"
+			outSchema.DefineViaAlias = true
+			outSchema.IsPrimitiveAlias = true
+			outSchema.freeFormJSON = true
 		} else { // t == ""
 			// If we don't even have the object designator, we have an empty schema.
 			// Use struct{} instead of any so we can define methods on it.

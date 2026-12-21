@@ -42,6 +42,40 @@ func readTestdata(t *testing.T, name string) string {
 //go:embed testdata/test_spec.yml
 var testDocument string
 
+func TestFreeFormSchemaType(t *testing.T) {
+	generate := func(mapping string) string {
+		t.Helper()
+		codes, err := Generate([]byte(readTestdata(t, "free-form-schema.yml")), Configuration{
+			PackageName: "api",
+			SkipPrune:   true,
+			Output:      &Output{UseSingleFile: true},
+			Generate:    &GenerateOptions{FreeFormSchemaType: mapping, Validation: ValidationOptions{Skip: true}},
+		})
+		require.NoError(t, err)
+		return strings.Join(strings.Fields(codes.GetCombined()), " ")
+	}
+
+	defaults := generate("")
+	assert.Equal(t, defaults, generate("struct{}"))
+	assert.Contains(t, defaults, "Optional *struct{}")
+	assert.Contains(t, defaults, "Payload struct{}")
+
+	code := generate("json.RawMessage")
+	assert.Contains(t, code, `"encoding/json"`)
+	assert.Contains(t, code, "type Payload = json.RawMessage")
+	assert.Contains(t, code, "Payload json.RawMessage `json:\"payload\"`")
+	for _, key := range []string{"optional", "described", "nonNull", "nullable"} {
+		assert.Contains(t, code, "json.RawMessage `json:\""+key+",omitempty\"`")
+	}
+	assert.Contains(t, code, "Named Payload `json:\"named,omitempty\"`")
+	assert.Contains(t, code, "NamedNullable NullablePayload `json:\"namedNullable,omitempty\"`")
+	assert.Contains(t, code, "Object map[string]any")
+	assert.Contains(t, code, "Custom *string")
+	assert.Contains(t, code, "Text *string")
+	assert.Contains(t, code, "Constrained *struct{}")
+	assert.Contains(t, code, "Excluded *struct{}")
+}
+
 func TestExampleOpenAPICodeGeneration(t *testing.T) {
 	// Input vars for code generation:
 	packageName := "testswagger"

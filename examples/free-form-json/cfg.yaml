@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=../../configuration-schema.json
+package: freeform
+skip-prune: true
+generate:
+  free-form-schema-type: json.RawMessage

@@ -101,6 +101,7 @@ func CreateParseContextFromModel(model *v3high.Document, cfg Configuration) (*Pa
 	parseOptions := ParseOptions{
 		OmitDescription:        cfg.Generate.OmitDescription,
 		DefaultIntType:         cfg.Generate.DefaultIntType,
+		FreeFormSchemaType:     cfg.Generate.FreeFormSchemaType,
 		AlwaysPrefixEnumValues: cfg.Generate.Enums.AlwaysPrefixValues,
 		AdditionalTags:         cfg.Generate.AdditionalTags,
 		SkipValidation:         cfg.Generate.Validation.Skip,
