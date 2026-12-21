@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"os"
 	"os/exec"
+	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -20,7 +22,10 @@ type mcpClient struct {
 
 func startMCPServer(t *testing.T) *mcpClient {
 	// Build the server binary
-	binPath := t.TempDir() + "/mcp-server"
+	binPath := filepath.Join(t.TempDir(), "mcp-server")
+	if runtime.GOOS == "windows" {
+		binPath += ".exe"
+	}
 	build := exec.Command("go", "build", "-o", binPath, ".")
 	build.Dir = "."
 	out, err := build.CombinedOutput()
