@@ -64,6 +64,7 @@ type Stream[T any] struct {
 	done       bool
 	closed     bool
 	bomChecked bool
+	skipLF     bool
 }
 
 // NewEventStream decodes resp as Server-Sent Events, one T per frame payload.
@@ -274,14 +275,20 @@ func (s *Stream[T]) readLine() ([]byte, error) {
 			return nil, err
 		}
 
+		if s.skipLF {
+			s.skipLF = false
+			if b == '\n' {
+				continue
+			}
+		}
+
 		switch b {
 		case '\n':
 			return s.trimBOM(line), nil
 		case '\r':
-			// "\r\n" is a single terminator, so swallow a following "\n".
-			if next, err := s.reader.ReadByte(); err == nil && next != '\n' {
-				_ = s.reader.UnreadByte()
-			}
+			// Consume an optional LF on the next read. Looking ahead here
+			// would block a complete frame until the server sends more data.
+			s.skipLF = true
 			return s.trimBOM(line), nil
 		default:
 			line = append(line, b)

@@ -17,6 +17,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"testing/iotest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
@@ -157,6 +158,30 @@ func TestStream_LineTerminators(t *testing.T) {
 			assert.Equal(t, []int{1, 2}, seqs)
 		})
 	}
+}
+
+func TestStream_CarriageReturnEndsFrameBeforeNextRead(t *testing.T) {
+	// The second read times out once, as if the server went idle after a frame.
+	body := iotest.TimeoutReader(strings.NewReader("data: 1\r\r"))
+	stream := NewEventStream[int](&http.Response{Body: io.NopCloser(body)})
+	defer func() { _ = stream.Close() }()
+
+	require.True(t, stream.Next())
+	assert.Equal(t, 1, stream.Current())
+	require.False(t, stream.Next())
+	assert.ErrorIs(t, stream.Err(), iotest.ErrTimeout)
+}
+
+func TestStream_SplitCRLFDoesNotDispatchPartialEvent(t *testing.T) {
+	body := io.MultiReader(strings.NewReader("id: first\r"), strings.NewReader("\ndata: 1\r\n\r\n"))
+	stream := NewEventStream[int](&http.Response{Body: io.NopCloser(body)})
+	defer func() { _ = stream.Close() }()
+
+	require.True(t, stream.Next())
+	assert.Equal(t, "first", stream.Event().ID)
+	assert.Equal(t, 1, stream.Current())
+	assert.False(t, stream.Next())
+	require.NoError(t, stream.Err())
 }
 
 func TestStream_LineFraming(t *testing.T) {
