@@ -305,27 +305,6 @@ func createRequest(ctx context.Context, params RequestOptionsParameters) (*http.
 		reqURL = fmt.Sprintf("%s?%s", reqURL, queryValue)
 	}
 
-	var contentType string
-	if params.ContentType != "" {
-		contentType = params.ContentType
-	}
-
-	// if header exists, prefer that value as contentType for encoding decision
-	if _, ok := headers["Content-Type"]; ok {
-		contentType = headers["Content-Type"]
-	}
-
-	if contentType == "" {
-		contentType = "application/json"
-		if len(params.BodyEncoding) > 0 {
-			contentType = "application/x-www-form-urlencoded"
-		}
-	}
-
-	if headers == nil {
-		headers = map[string]string{}
-	}
-
 	httpHeaders := http.Header{}
 	keys := make([]string, 0, len(headers))
 	for k := range headers {
@@ -334,6 +313,21 @@ func createRequest(ctx context.Context, params RequestOptionsParameters) (*http.
 	sort.Strings(keys)
 	for _, k := range keys {
 		httpHeaders.Set(k, headers[k])
+	}
+
+	// Prefer the canonical spelling when multiple header keys differ only by case.
+	contentType := params.ContentType
+	if value, ok := headers["Content-Type"]; ok {
+		contentType = value
+	} else if value := httpHeaders.Get("Content-Type"); value != "" {
+		contentType = value
+	}
+
+	if contentType == "" {
+		contentType = "application/json"
+		if len(params.BodyEncoding) > 0 {
+			contentType = "application/x-www-form-urlencoded"
+		}
 	}
 
 	var (

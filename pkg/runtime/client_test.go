@@ -184,6 +184,37 @@ func TestClient_CreateRequest(t *testing.T) {
 	}
 }
 
+func TestClientContentTypeHeaderControlsEncoding(t *testing.T) {
+	const form = "application/x-www-form-urlencoded; charset=utf-8"
+	for _, tt := range []struct {
+		name    string
+		headers map[string]string
+	}{
+		{"lowercase", map[string]string{"content-type": form}},
+		{"mixed case", map[string]string{"CoNtEnT-TyPe": form}},
+		{"canonical spelling takes precedence", map[string]string{"Content-Type": form, "content-type": "application/json"}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			client := &Client{}
+			req, err := client.CreateRequest(t.Context(), RequestOptionsParameters{
+				RequestURL:  "https://example.com/users",
+				Method:      http.MethodPost,
+				ContentType: "application/json",
+				Options: mockRequestOptions{
+					header: tt.headers,
+					body:   map[string]string{"name": "A & B"},
+				},
+			})
+			require.NoError(t, err)
+			body, err := io.ReadAll(req.Body)
+			require.NoError(t, req.Body.Close())
+			require.NoError(t, err)
+			assert.Equal(t, []string{form}, req.Header.Values("Content-Type"))
+			assert.Equal(t, "name=A+%26+B", string(body))
+		})
+	}
+}
+
 func TestClient_CreateRequest_no_options_passed(t *testing.T) {
 	params := RequestOptionsParameters{
 		RequestURL:  "https://api.example.com/users",
