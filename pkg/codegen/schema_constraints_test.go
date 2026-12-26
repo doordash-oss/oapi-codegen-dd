@@ -323,6 +323,79 @@ func TestNewConstraints(t *testing.T) {
 	})
 }
 
+func TestNewConstraints_ExclusiveBounds(t *testing.T) {
+	type bound = base.DynamicValue[bool, float64]
+	flag := func(v bool) *bound { return &bound{N: 0, A: v} }
+	num := func(v float64) *bound { return &bound{N: 1, B: v} }
+
+	tests := []struct {
+		name   string
+		schema *base.Schema
+		min    *float64
+		max    *float64
+		tags   []string
+	}{
+		{
+			name:   "numbers without minimum and maximum",
+			schema: &base.Schema{Type: []string{"number"}, ExclusiveMinimum: num(0), ExclusiveMaximum: num(99.5)},
+			min:    ptr(0.0),
+			max:    ptr(99.5),
+			tags:   []string{"gt=0", "lt=99.5"},
+		},
+		{
+			name:   "numbers on an integer without minimum and maximum",
+			schema: &base.Schema{Type: []string{"integer"}, ExclusiveMinimum: num(0), ExclusiveMaximum: num(100)},
+			min:    ptr(0.0),
+			max:    ptr(100.0),
+			tags:   []string{"gt=0", "lt=100"},
+		},
+		{
+			name: "tighter than minimum and maximum",
+			schema: &base.Schema{
+				Type:    []string{"integer"},
+				Minimum: ptr(5.0), ExclusiveMinimum: num(10),
+				Maximum: ptr(100.0), ExclusiveMaximum: num(50),
+			},
+			min:  ptr(10.0),
+			max:  ptr(50.0),
+			tags: []string{"gt=10", "lt=50"},
+		},
+		{
+			name: "looser than minimum and maximum",
+			schema: &base.Schema{
+				Type:    []string{"integer"},
+				Minimum: ptr(10.0), ExclusiveMinimum: num(5),
+				Maximum: ptr(50.0), ExclusiveMaximum: num(100),
+			},
+			min:  ptr(10.0),
+			max:  ptr(50.0),
+			tags: []string{"gte=10", "lte=50"},
+		},
+		{
+			name: "booleans modify minimum and maximum",
+			schema: &base.Schema{
+				Type:    []string{"integer"},
+				Minimum: ptr(10.0), ExclusiveMinimum: flag(true),
+				Maximum: ptr(50.0), ExclusiveMaximum: flag(false),
+			},
+			min:  ptr(10.0),
+			max:  ptr(50.0),
+			tags: []string{"gt=10", "lte=50"},
+		},
+		{
+			name:   "booleans without minimum and maximum",
+			schema: &base.Schema{Type: []string{"integer"}, ExclusiveMinimum: flag(true), ExclusiveMaximum: flag(true)},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			res := newConstraints(tt.schema, ConstraintsContext{required: true})
+			assert.Equal(t, Constraints{Min: tt.min, Max: tt.max, ValidationTags: tt.tags}, res)
+		})
+	}
+}
+
 func TestInvalidConstraintsCodegen(t *testing.T) {
 	t.Run("integer and number with minLength/maxLength should not fail", func(t *testing.T) {
 		spec, err := os.ReadFile("testdata/invalid-constraints.yaml")

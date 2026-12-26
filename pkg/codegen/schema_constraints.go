@@ -209,43 +209,51 @@ func newConstraints(schema *base.Schema, opts ConstraintsContext) Constraints {
 	var minValue *float64
 	// Only store minimum for numeric types (integer/number)
 	// For strings, minimum is invalid per OpenAPI spec - ignore it completely
-	if schema.Minimum != nil && (isInt || isFloat) {
+	if isInt || isFloat {
 		minTag := "gte"
-		val := *schema.Minimum
-		if schema.ExclusiveMinimum != nil && ((schema.ExclusiveMinimum.IsA() && schema.ExclusiveMinimum.A) || schema.ExclusiveMinimum.IsB()) {
-			minTag = "gt"
-			if schema.ExclusiveMinimum.IsB() {
-				val = schema.ExclusiveMinimum.B
+		minValue = schema.Minimum
+		// OpenAPI 3.0 has a boolean that modifies minimum, 3.1 a bound of its own. The tighter bound wins.
+		if excl := schema.ExclusiveMinimum; excl != nil {
+			if excl.IsA() && excl.A {
+				minTag = "gt"
+			} else if excl.IsB() && (minValue == nil || excl.B >= *minValue) {
+				minTag = "gt"
+				minValue = &excl.B
 			}
 		}
 
-		minValue = &val
-		tag := fmt.Sprintf("%s=%g", minTag, val)
-		if isInt {
-			tag = fmt.Sprintf("%s=%d", minTag, int64(val))
+		if minValue != nil {
+			tag := fmt.Sprintf("%s=%g", minTag, *minValue)
+			if isInt {
+				tag = fmt.Sprintf("%s=%d", minTag, int64(*minValue))
+			}
+			validationTags = append(validationTags, tag)
 		}
-		validationTags = append(validationTags, tag)
 	}
 
 	var maxValue *float64
 	// Only store maximum for numeric types (integer/number)
 	// For strings, maximum is invalid per OpenAPI spec - ignore it completely
-	if schema.Maximum != nil && (isInt || isFloat) {
+	if isInt || isFloat {
 		maxTag := "lte"
-		val := *schema.Maximum
-		if schema.ExclusiveMaximum != nil && ((schema.ExclusiveMaximum.IsA() && schema.ExclusiveMaximum.A) || schema.ExclusiveMaximum.IsB()) {
-			maxTag = "lt"
-			if schema.ExclusiveMaximum.IsB() {
-				val = schema.ExclusiveMaximum.B
+		maxValue = schema.Maximum
+		// OpenAPI 3.0 has a boolean that modifies maximum, 3.1 a bound of its own. The tighter bound wins.
+		if excl := schema.ExclusiveMaximum; excl != nil {
+			if excl.IsA() && excl.A {
+				maxTag = "lt"
+			} else if excl.IsB() && (maxValue == nil || excl.B <= *maxValue) {
+				maxTag = "lt"
+				maxValue = &excl.B
 			}
 		}
 
-		maxValue = &val
-		tag := fmt.Sprintf("%s=%g", maxTag, val)
-		if isInt {
-			tag = fmt.Sprintf("%s=%d", maxTag, int64(val))
+		if maxValue != nil {
+			tag := fmt.Sprintf("%s=%g", maxTag, *maxValue)
+			if isInt {
+				tag = fmt.Sprintf("%s=%d", maxTag, int64(*maxValue))
+			}
+			validationTags = append(validationTags, tag)
 		}
-		validationTags = append(validationTags, tag)
 	}
 
 	var minLength *int64
