@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"net/url"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -255,8 +256,10 @@ func toStringSlice(v any) ([]string, bool, error) {
 		return []string{fmt.Sprintf("%d", t)}, false, nil
 	case uint, uint8, uint16, uint32, uint64:
 		return []string{fmt.Sprintf("%d", t)}, false, nil
-	case float32, float64:
-		return []string{fmt.Sprintf("%v", t)}, false, nil
+	case float32:
+		return []string{strconv.FormatFloat(float64(t), 'f', -1, 32)}, false, nil
+	case float64:
+		return []string{strconv.FormatFloat(t, 'f', -1, 64)}, false, nil
 	case []string:
 		cp := make([]string, len(t))
 		copy(cp, t)
