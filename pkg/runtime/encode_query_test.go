@@ -176,6 +176,88 @@ func TestEncodeQueryFields_ScalarsAndMultiParams(t *testing.T) {
 	}
 }
 
+func TestEncodeQueryFields_Numbers(t *testing.T) {
+	tests := []struct {
+		name     string
+		data     map[string]any
+		enc      map[string]QueryEncoding
+		expected string
+	}{
+		{
+			name:     "large float64",
+			data:     map[string]any{"limit": float64(1e6)},
+			expected: "limit=1000000",
+		},
+		{
+			name:     "small float64",
+			data:     map[string]any{"rate": 1e-5},
+			expected: "rate=0.00001",
+		},
+		{
+			name:     "negative float32",
+			data:     map[string]any{"rate": float32(-1e-5)},
+			expected: "rate=-0.00001",
+		},
+		{
+			name:     "fractional float64",
+			data:     map[string]any{"price": 42.5},
+			expected: "price=42.5",
+		},
+		{
+			name:     "string is left alone",
+			data:     map[string]any{"code": "1e6"},
+			expected: "code=1e6",
+		},
+		{
+			name:     "array form explode=true",
+			data:     map[string]any{"ids": []any{float64(1e6), float64(2e6)}},
+			expected: "ids=1000000&ids=2000000",
+		},
+		{
+			name:     "array form explode=false",
+			data:     map[string]any{"ids": []any{float64(1e6), float64(2e6)}},
+			enc:      map[string]QueryEncoding{"ids": {Style: "form", Explode: b(false)}},
+			expected: "ids=1000000,2000000",
+		},
+		{
+			name:     "object deepObject",
+			data:     map[string]any{"price": map[string]any{"min": float64(1e6)}},
+			enc:      map[string]QueryEncoding{"price": {Style: "deepObject"}},
+			expected: "price%5Bmin%5D=1000000",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := EncodeQueryFields(tt.data, tt.enc)
+			if err != nil {
+				t.Fatalf("unexpected err: %v", err)
+			}
+			if got != tt.expected {
+				t.Fatalf("%s: got %q, want %q", tt.name, got, tt.expected)
+			}
+		})
+	}
+}
+
+// Generated clients pass query structs through AsMap, which turns integers into float64.
+func TestEncodeQueryFields_IntegersThroughAsMap(t *testing.T) {
+	data, err := AsMap[any](struct {
+		Limit int   `json:"limit"`
+		IDs   []int `json:"ids"`
+	}{Limit: 1000000, IDs: []int{12345678, 7}})
+	if err != nil {
+		t.Fatalf("unexpected err: %v", err)
+	}
+
+	got, err := EncodeQueryFields(data, nil)
+	if err != nil {
+		t.Fatalf("unexpected err: %v", err)
+	}
+	if want := "ids=12345678&ids=7&limit=1000000"; got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+}
+
 func TestEncodeQueryFields_UnsupportedStyle(t *testing.T) {
 	_, err := EncodeQueryFields(map[string]any{"a": []string{"x"}}, map[string]QueryEncoding{"a": {Style: "weird"}})
 	if err == nil {
