@@ -8,7 +8,9 @@
     "dependencies"
   ],
   "semanticCommits": "enabled",
-  "dependencyDashboard": false,
+  "dependencyDashboard": {
+    "enabled": false
+  },
   "postUpdateOptions": [
     "gomodTidy",
     "gomodUpdateImportPaths"
